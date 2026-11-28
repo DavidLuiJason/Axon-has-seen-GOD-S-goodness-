@@ -3,6 +3,8 @@ import { reviewProposal, type Proposal, type Flag, type EngineResult } from './c
 export type Judgment = {
   readonly verdict: 'PROCEED' | 'PROCEED_WITH_WARNING' | 'ASK' | 'STOP';
   readonly urgent: boolean;
+  /** True when the action goes ahead and the owner must be told plainly afterwards what happened to other people (the OTHERS seat). */
+  readonly notifyAfter: boolean;
   readonly flags: readonly Flag[];
 };
 
@@ -18,6 +20,6 @@ export function judgeProposal(p: Proposal): EngineResult<Judgment> {
   else if (flags.some(f => f.severity === 'MEDIUM')) verdict = 'PROCEED_WITH_WARNING';
   else verdict = 'PROCEED';
   return { ok: true, value: {
-    verdict, urgent: verdict === 'ASK' && p.costOfDoingNothing === 'HIGH', flags
+    verdict, urgent: verdict === 'ASK' && p.costOfDoingNothing === 'HIGH', notifyAfter: verdict === 'PROCEED_WITH_WARNING' && flags.some(f => f.seat === 'OTHERS'), flags
   }};
 }

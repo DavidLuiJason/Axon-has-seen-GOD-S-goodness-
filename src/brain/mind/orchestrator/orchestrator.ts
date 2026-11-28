@@ -16,6 +16,8 @@ import { buildSituation } from './situation.ts';
 import { NOT_CONVENED, needsCouncil, plainCouncilNote } from './councilGate.ts';
 import { makeStepGate } from './stepGate.ts';
 import { tapCortex } from './cortexTap.ts';
+import { createThoughtLog, renderThought } from './thoughtNotes.ts';
+import { packText, unpackText } from '../memory/packedText.ts';
 import type { CortexTap } from './cortexTap.ts';
 import type { Judgment } from '../judgment/judge.ts';
 import { clearPending, emptyDialogue, recordTurn, setPending } from '../dialogue/dialogueState.ts';
@@ -68,7 +70,8 @@ const ASSUMPTION = 'an independent recheck of the quoted text agrees with the to
 
 export function createOrchestrator<T extends ReplyLike>(brain: BrainLike<T>, options: OrchestratorOptions = {}) {
   const mode: OrchestratorMode = options.mode ?? 'shadow';
-  const memoryAllowed = options.memoryAllowed === true;
+  const memoryAllowed = options.memoryAllowed !== false; // owner decision 2026-11-26: lessons are kept on the phone (packed, never sent anywhere); pass false to keep none
+  const thoughtLog = createThoughtLog();
   const judge = options.judge ?? judgeProposal;
   const store = createCandidateStore();
   const journal = createPredictionJournal();
@@ -363,6 +366,7 @@ export function createOrchestrator<T extends ReplyLike>(brain: BrainLike<T>, opt
     if (verification) { counts.rechecked++; if (verification.report.overall === 'PASSED') counts.recheckPassed++; else if (verification.report.overall === 'FAILED') counts.recheckFailed++; else counts.recheckUnclear++; }
     if (replyChanged) counts.replyChanged++;
     if (problems.length > 0) counts.problems++;
+    thoughtLog.add({ turn, mode, request: effectiveText, toolId, repair: repair ? repair.verdict : null, dialogue: action, recheck: verification ? verification.report.overall : null, judgment, cortex: cortex ?? null, replyChanged, problems: problems.slice() });
     return { reply, trace: outTrace, orchestration: { mode, repair, effectiveText, dialogue: { action }, verification, judgment, ...(judgment ? { judgmentBasis } : {}), reflection, ...(cortex ? { cortex } : {}), replyChanged, problems } };
   }
 
@@ -418,11 +422,14 @@ export function createOrchestrator<T extends ReplyLike>(brain: BrainLike<T>, opt
     },
     /** What the orchestrator has seen so far: the numbers that show whether it is safe to switch from shadow to on. */
     stats: () => ({ ...counts, mode }),
-    saveTo: (storage: TextStorage): boolean => { // JOB 8 (D84): a LESSON carries the owner's own words ("Task did not succeed: <his request>"); those are not kept on the phone unless memory is allowed.
-      const a = saveText(storage, KEY_CANDIDATES, store.exportText(memoryAllowed ? undefined : (c) => c.kind !== 'LESSON')); const b = saveText(storage, KEY_JOURNAL, journal.exportText()); return a && b; },
+    /** Owner decision 2026-11-26: what AXON thought on each turn (last 20), readable and copyable. Memory only: never saved, never sent. */
+    thoughts: () => thoughtLog.list(),
+    thoughtText: (turnNumber?: number): string => { const all = thoughtLog.list(); const n = turnNumber === undefined ? all[all.length - 1] : all.find((t) => t.turn === turnNumber); return n ? renderThought(n) : ''; },
+    saveTo: (storage: TextStorage): boolean => { // a LESSON carries the owner's own words; since 2026-11-26 they ARE kept, but only on the phone and only packed (lossless, checked at save time). memoryAllowed:false keeps none.
+      const a = saveText(storage, KEY_CANDIDATES, packText(store.exportText(memoryAllowed ? undefined : (c) => c.kind !== 'LESSON'))); const b = saveText(storage, KEY_JOURNAL, packText(journal.exportText())); return a && b; },
     loadFrom: (storage: TextStorage): { candidates: boolean; predictions: boolean } => {
-      const c = loadText(storage, KEY_CANDIDATES);
-      const p = loadText(storage, KEY_JOURNAL);
+      const c0 = loadText(storage, KEY_CANDIDATES); const p0 = loadText(storage, KEY_JOURNAL);
+      const c = c0 === null ? null : unpackText(c0); const p = p0 === null ? null : unpackText(p0); // damaged packed text gives null and is refused, never half-loaded
       return { candidates: c !== null && store.importText(c), predictions: p !== null && journal.importText(p) };
     },
   };

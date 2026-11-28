@@ -90,8 +90,8 @@
         "ASK"
       ],
       [
-        "CRITIC",
-        "MEDIUM",
+        "OTHERS",
+        "HIGH",
         "INFERRED",
         true,
         "ASK"
@@ -330,11 +330,11 @@
         "RECHECK"
       ],
       [
-        "CRITIC",
+        "OTHERS",
         "MEDIUM",
         "INFERRED",
         true,
-        "ASK"
+        "PROCEED"
       ]
     ]
   },
@@ -392,11 +392,11 @@
         "RECHECK"
       ],
       [
-        "CRITIC",
+        "OTHERS",
         "MEDIUM",
         "INFERRED",
         true,
-        "ASK"
+        "PROCEED"
       ]
     ]
   },

@@ -4,7 +4,7 @@ export type EngineResult<T> = EngineSuccess<T> | EngineFailure;
 export type EvidenceLabel = 'OBSERVED' | 'REPORTED' | 'INFERRED' | 'VERIFIED' | 'DISPUTED' | 'UNKNOWN';
 export type Permission = 'ALLOW' | 'ASK' | 'NEVER';
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'BLOCKING';
-export type Seat = 'PURPOSE' | 'METHOD' | 'ADVOCATE' | 'CRITIC' | 'GAPS' | 'OUTSIDER' | 'TIME' | 'FAILURE';
+export type Seat = 'PURPOSE' | 'METHOD' | 'ADVOCATE' | 'CRITIC' | 'GAPS' | 'OUTSIDER' | 'TIME' | 'FAILURE' | 'OTHERS';
 
 export type ActionKind = 'READ' | 'WRITE' | 'DELETE' | 'SEND' | 'SPEND' | 'RUN';
 export type Proposal = {
@@ -46,7 +46,7 @@ const bad = (): EngineResult<readonly Flag[]> => ({
   ok: false, error: 'bad-input', message: 'Proposal must match the judgment contract.'
 });
 
-const seatOrder: Record<Seat, number> = { PURPOSE: 0, METHOD: 1, ADVOCATE: 2, CRITIC: 3, GAPS: 4, OUTSIDER: 5, TIME: 6, FAILURE: 7 };
+const seatOrder: Record<Seat, number> = { PURPOSE: 0, METHOD: 1, ADVOCATE: 2, CRITIC: 3, GAPS: 4, OUTSIDER: 5, TIME: 6, FAILURE: 7, OTHERS: 8 };
 const severityRank: Record<Severity, number> = { BLOCKING: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 
 function validProposal(p: unknown): p is Proposal {
@@ -94,8 +94,15 @@ export function reviewProposal(p: Proposal): EngineResult<readonly Flag[]> {
   else if (p.actionKind !== 'READ' && (p.evidence === 'INFERRED' || p.evidence === 'REPORTED'))
     add('CRITIC','MEDIUM','RECHECK',true,'The evidence is not independently established.','evidence','The evidence is inferred or reported.','The evidence needs verification.');
 
-  if (p.affectsOthers)
-    add('CRITIC','MEDIUM','ASK',true,'The action affects other people.','other-people','Other people may be affected.','The effects on others need consideration.');
+  // OTHERS seat (owner decision 2026-11-26): would this touch anyone besides the owner (a person in a message, a contact, someone whose data is involved)?
+  // A reversible action is DONE and the owner is told plainly afterwards (PROCEED_WITH_WARNING), so AXON does not stop to ask every time.
+  // A hard-to-undo action that affects others is asked about first.
+  if (p.affectsOthers) {
+    if (!p.reversible && p.actionKind !== 'READ')
+      add('OTHERS','HIGH','ASK',true,'A hard-to-undo action affects other people.','other-people','Other people may be affected and the action cannot readily be undone.','Who is affected and whether they would accept it.');
+    else
+      add('OTHERS','MEDIUM','PROCEED',true,'The action affects other people.','other-people','Other people may be affected; the action can be undone, so it is done and the owner is told clearly.','Who was affected needs to be told to the owner.');
+  }
 
   if (p.missingInputs.length > 0)
     add('GAPS','HIGH','ASK',true,'Required input is missing.','missing-inputs','The proposal has missing inputs.',p.missingInputs.join(', '));

@@ -9,7 +9,7 @@ import type { Proposal } from '../judgment/council.ts';
 import type { Judgment } from '../judgment/judge.ts';
 
 /** The judgment a council that was not convened stands for: nothing to review. */
-export const NOT_CONVENED: Judgment = Object.freeze({ verdict: 'PROCEED', urgent: false, flags: Object.freeze([]) as readonly never[] });
+export const NOT_CONVENED: Judgment = Object.freeze({ verdict: 'PROCEED', urgent: false, notifyAfter: false, flags: Object.freeze([]) as readonly never[] });
 
 export function needsCouncil(p: Proposal): boolean {
   if (p.actionKind !== 'READ') return true;
@@ -29,5 +29,6 @@ export function plainCouncilNote(j: Judgment, toolName: string): string | null {
   const why = concerns.slice(0, 3).join(' ');
   if (j.verdict === 'STOP') return 'I should not have run ' + toolName + ' without your say-so. ' + why;
   if (j.verdict === 'ASK') return 'I should have checked with you before running ' + toolName + '. ' + why;
+  if (j.notifyAfter) return 'Please read: I went ahead with ' + toolName + ' and it may affect other people. ' + why + ' Tell me if anything should be undone.';
   return 'A caution about ' + toolName + ': ' + why;
 }

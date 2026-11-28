@@ -4,6 +4,7 @@
 import { createCortex } from '../cortex/cortex.ts';
 import type { CortexAdvisorySignals, CortexDependencies } from '../cortex/cortex.ts';
 import type { CortexInput, TraceEntry, KnowledgeHit, CommitmentReference } from '../cortex/cortexTypes.ts';
+import { resolveRuleVotes, plainConflictNote, type RuleVote } from '../judgment/permissionTie.ts';
 import { signalsFromEvents, type CommitmentSignalEvent } from '../cortex/adapters/cortexA3CommitmentSignals.ts';
 import type { Judgment } from '../judgment/judge.ts';
 
@@ -21,6 +22,8 @@ export type CortexTapInput = {
   /** Typed owner events only (A3). Turning words into events is a later Meaning-stage job. */
   readonly ownerEvents?: readonly CommitmentSignalEvent[];
   readonly adapters?: { readonly apply: (value: CortexInput) => CortexInput };
+  /** Rule votes about this tool from different rule sources. Without them the tool is admitted (ALLOW) as before. The strictest wins and a clash is reported, never settled quietly. */
+  readonly ruleVotes?: readonly RuleVote[];
 };
 export type CortexTap = {
   readonly kind: string;
@@ -29,6 +32,8 @@ export type CortexTap = {
   /** What the brain actually did this turn: RUN (a tool answered) or ASK (it needed the text). */
   readonly brainDid: 'RUN' | 'ASK';
   readonly agrees: boolean;
+  /** Set when two rules disagreed about this tool: the plain-words clash message (the strictest rule was followed). */
+  readonly ruleConflict?: string;
 };
 
 function trace(id: string, code: string): TraceEntry { return { id, stage: 'INPUT', code, sourceRef: id, evidence: 'OBSERVED' }; }
@@ -44,6 +49,12 @@ function makeDeps(input: CortexTapInput): CortexDependencies {
   return input.adapters === undefined ? { maxOptionDepth: 4, advisorySignals } : { maxOptionDepth: 4, advisorySignals, adapters: input.adapters };
 }
 
+function permissionFor(input: CortexTapInput): 'ALLOW' | 'ASK' | 'NEVER' {
+  if (input.ruleVotes === undefined) return 'ALLOW';
+  const r = resolveRuleVotes(input.ruleVotes);
+  return r.ok ? r.value.state : 'NEVER';
+}
+
 /** The typed facts of one turn. Every live tool is exact, read-only and admitted (liveAdmission), so it is REVERSIBLE and ALLOWed. */
 export function buildTapInput(input: CortexTapInput): unknown {
   const id = input.turnId;
@@ -51,7 +62,7 @@ export function buildTapInput(input: CortexTapInput): unknown {
   const clause = { id: id + ':c1', targetRef: target, meaning: { id: id + ':m1', speechAct: 'REQUEST', conceptRefs: [], slots: [], successTest: { id: id + ':s1', targetRef: target, operator: 'EQUALS', expected: true, trace: trace(id + ':s1t', 'TOOL_RESULT_PRESENT') }, allowedSubgoalRefs: [], trace: trace(id + ':m1t', 'MEANING_FROM_BRAIN') }, trace: trace(id + ':c1t', 'CLAUSE_FROM_BRAIN') };
   const cap = { id: input.toolId || 'tool', clauseRefs: [clause.id], availability: 'AVAILABLE', preconditions: [], effects: [{ kind: 'EFFECT', ref: target, trace: trace(id + ':e1', 'TOOL_EFFECT') }], slots: input.missingText ? [{ id: 'text', required: true, state: 'MISSING', valueRef: null, trace: trace(id + ':sl1', 'TEXT_MISSING') }] : [], reversibility: 'REVERSIBLE', costClass: 'LOW', trace: trace(id + ':cap', 'TOOL_FROM_REGISTRY') };
   return { objective: { originalRequestId: id, clauses: [clause], trace: trace(id + ':obj', 'OBJECTIVE_FROM_BRAIN') }, constraints: [], candidateCapabilities: [cap], knowledgeHits: [...(input.knowledgeHits ?? [])], commitments: signalsFromEvents(input.ownerEvents ?? [], { commitments: input.commitments ?? [] }).commitments,
-    permissions: [{ capabilityId: cap.id, state: 'ALLOW', trace: trace(id + ':perm', 'LIVE_TOOL_ADMITTED') }], availableFacts: [],
+    permissions: [{ capabilityId: cap.id, state: permissionFor(input), trace: trace(id + ':perm', 'LIVE_TOOL_ADMITTED') }], availableFacts: [],
     budget: { stepLimit: 4, timeClass: 'QUICK', tokenLimit: 2000, deviceTier: 'MID', trace: trace(id + ':bud', 'DEFAULT_BUDGET') },
     pendingQuestion: input.missingText ? { id: id + ':q1', clauseId: clause.id, slotId: 'text', optionRefs: [], trace: trace(id + ':q1t', 'TEXT_QUESTION') } : null, trace: trace(id + ':in', 'TURN_INPUT') };
 }
@@ -65,6 +76,8 @@ export function tapCortex(input: CortexTapInput): { readonly ok: true; readonly 
     const brainDid = input.missingText ? 'ASK' : 'RUN';
     const agrees = brainDid === 'ASK' ? kind === 'ASK' : kind === 'RUN' || kind === 'PLAN' || kind === 'ANSWER';
     const capabilityId = d.decision.kind === 'RUN' ? d.decision.capabilityId : null;
-    return { ok: true, value: { kind, capabilityId, reasonCodes: Object.keys(d.reasonCodes), brainDid, agrees } };
+    const tie = input.ruleVotes === undefined ? null : resolveRuleVotes(input.ruleVotes);
+    const ruleConflict = tie !== null && tie.ok && tie.value.conflict !== null ? plainConflictNote(input.toolId || 'this tool', tie.value.conflict) : undefined;
+    return { ok: true, value: { kind, capabilityId, reasonCodes: Object.keys(d.reasonCodes), brainDid, agrees, ...(ruleConflict !== undefined ? { ruleConflict } : {}) } };
   } catch (e) { return { ok: false, error: 'cortex tap failed: ' + (e instanceof Error ? e.message : 'unknown') }; }
 }

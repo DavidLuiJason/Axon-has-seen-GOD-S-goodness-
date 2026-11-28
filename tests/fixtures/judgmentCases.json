@@ -153,8 +153,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -1563,7 +1563,7 @@
             "HIGH"
           ],
           [
-            "CRITIC",
+            "OTHERS",
             "MEDIUM"
           ]
         ]
@@ -2009,11 +2009,11 @@
             "HIGH"
           ],
           [
-            "METHOD",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
-            "CRITIC",
+            "METHOD",
             "MEDIUM"
           ],
           [
@@ -2856,8 +2856,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -3078,8 +3078,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -3300,8 +3300,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -3522,8 +3522,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -3744,8 +3744,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -3966,8 +3966,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -4188,8 +4188,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -4410,8 +4410,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
@@ -4632,8 +4632,8 @@
             "BLOCKING"
           ],
           [
-            "CRITIC",
-            "MEDIUM"
+            "OTHERS",
+            "HIGH"
           ],
           [
             "TIME",
