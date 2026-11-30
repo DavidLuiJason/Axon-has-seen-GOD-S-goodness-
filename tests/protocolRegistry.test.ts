@@ -2,10 +2,8 @@ import { existsSync } from 'node:fs';
 import {
   EXISTING_PROTOCOLS,
   createProtocolRegistry,
-  type ProtocolDefinition,
-  type ProtocolFacets,
 } from '../src/brain/mind/protocol/protocolRegistry.ts';
-import { validateProtocolDefinition } from '../src/brain/mind/protocol/protocolContract.ts';
+import { validateProtocolDefinition, type ProtocolDefinition, type ProtocolFacets } from '../src/brain/mind/protocol/protocolContract.ts';
 
 let checks = 0;
 function check(condition: unknown, label: string): asserts condition {
