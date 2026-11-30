@@ -3,7 +3,7 @@
 // Agreement counts are the evidence needed before anyone lets CORTEX decide (owner decision, shadow first).
 import { createCortex } from '../cortex/cortex.ts';
 import type { CortexAdvisorySignals, CortexDependencies } from '../cortex/cortex.ts';
-import type { CortexInput, TraceEntry, KnowledgeHit, CommitmentReference } from '../cortex/cortexTypes.ts';
+import type { CortexInput, TraceEntry, KnowledgeHit, CommitmentReference, CandidateCapability, CapabilityPermission } from '../cortex/cortexTypes.ts';
 import { resolveRuleVotes, plainConflictNote, type RuleVote } from '../judgment/permissionTie.ts';
 import { signalsFromEvents, type CommitmentSignalEvent } from '../cortex/adapters/cortexA3CommitmentSignals.ts';
 import type { Judgment } from '../judgment/judge.ts';
@@ -24,6 +24,8 @@ export type CortexTapInput = {
   readonly adapters?: { readonly apply: (value: CortexInput) => CortexInput };
   /** Rule votes about this tool from different rule sources. Without them the tool is admitted (ALLOW) as before. The strictest wins and a clash is reported, never settled quietly. */
   readonly ruleVotes?: readonly RuleVote[];
+  /** Optional typed alternatives supplied by the capability view; still shadow-only. */
+  readonly capabilityView?: { readonly candidates: readonly CandidateCapability[]; readonly permissions: readonly CapabilityPermission[] };
 };
 export type CortexTap = {
   readonly kind: string;
@@ -34,6 +36,8 @@ export type CortexTap = {
   readonly agrees: boolean;
   /** Set when two rules disagreed about this tool: the plain-words clash message (the strictest rule was followed). */
   readonly ruleConflict?: string;
+  readonly alternativesSeen?: number;
+  readonly brainToolChosen?: boolean;
 };
 
 function trace(id: string, code: string): TraceEntry { return { id, stage: 'INPUT', code, sourceRef: id, evidence: 'OBSERVED' }; }
@@ -55,16 +59,45 @@ function permissionFor(input: CortexTapInput): 'ALLOW' | 'ASK' | 'NEVER' {
   return r.ok ? r.value.state : 'NEVER';
 }
 
+function strictestPermission(left: 'ALLOW' | 'ASK' | 'NEVER', right: 'ALLOW' | 'ASK' | 'NEVER'): 'ALLOW' | 'ASK' | 'NEVER' {
+  const rank = { ALLOW: 0, ASK: 1, NEVER: 2 } as const;
+  return rank[left] >= rank[right] ? left : right;
+}
+
 /** The typed facts of one turn. Every live tool is exact, read-only and admitted (liveAdmission), so it is REVERSIBLE and ALLOWed. */
 export function buildTapInput(input: CortexTapInput): unknown {
   const id = input.turnId;
   const target = 'result:' + (input.toolId || 'tool');
-  const clause = { id: id + ':c1', targetRef: target, meaning: { id: id + ':m1', speechAct: 'REQUEST', conceptRefs: [], slots: [], successTest: { id: id + ':s1', targetRef: target, operator: 'EQUALS', expected: true, trace: trace(id + ':s1t', 'TOOL_RESULT_PRESENT') }, allowedSubgoalRefs: [], trace: trace(id + ':m1t', 'MEANING_FROM_BRAIN') }, trace: trace(id + ':c1t', 'CLAUSE_FROM_BRAIN') };
-  const cap = { id: input.toolId || 'tool', clauseRefs: [clause.id], availability: 'AVAILABLE', preconditions: [], effects: [{ kind: 'EFFECT', ref: target, trace: trace(id + ':e1', 'TOOL_EFFECT') }], slots: input.missingText ? [{ id: 'text', required: true, state: 'MISSING', valueRef: null, trace: trace(id + ':sl1', 'TEXT_MISSING') }] : [], reversibility: 'REVERSIBLE', costClass: 'LOW', trace: trace(id + ':cap', 'TOOL_FROM_REGISTRY') };
-  return { objective: { originalRequestId: id, clauses: [clause], trace: trace(id + ':obj', 'OBJECTIVE_FROM_BRAIN') }, constraints: [], candidateCapabilities: [cap], knowledgeHits: [...(input.knowledgeHits ?? [])], commitments: signalsFromEvents(input.ownerEvents ?? [], { commitments: input.commitments ?? [] }).commitments,
+  const viewClauseId = input.capabilityView?.candidates[0]?.clauseRefs[0];
+  const clause = { id: viewClauseId || id + ':c1', targetRef: target, meaning: { id: id + ':m1', speechAct: 'REQUEST', conceptRefs: [], slots: [], successTest: { id: id + ':s1', targetRef: target, operator: 'EQUALS', expected: true, trace: trace(id + ':s1t', 'TOOL_RESULT_PRESENT') }, allowedSubgoalRefs: [], trace: trace(id + ':m1t', 'MEANING_FROM_BRAIN') }, trace: trace(id + ':c1t', 'CLAUSE_FROM_BRAIN') };
+  const cap: CandidateCapability = { id: input.toolId || 'tool', clauseRefs: [clause.id], availability: 'AVAILABLE', preconditions: [], effects: [{ kind: 'EFFECT', ref: target, trace: trace(id + ':e1', 'TOOL_EFFECT') }], slots: input.missingText ? [{ id: 'text', required: true, state: 'MISSING', valueRef: null, trace: trace(id + ':sl1', 'TEXT_MISSING') }] : [], reversibility: 'REVERSIBLE', costClass: 'LOW', trace: trace(id + ':cap', 'TOOL_FROM_REGISTRY') };
+  const base = { objective: { originalRequestId: id, clauses: [clause], trace: trace(id + ':obj', 'OBJECTIVE_FROM_BRAIN') }, constraints: [], candidateCapabilities: [cap], knowledgeHits: [...(input.knowledgeHits ?? [])], commitments: signalsFromEvents(input.ownerEvents ?? [], { commitments: input.commitments ?? [] }).commitments,
     permissions: [{ capabilityId: cap.id, state: permissionFor(input), trace: trace(id + ':perm', 'LIVE_TOOL_ADMITTED') }], availableFacts: [],
     budget: { stepLimit: 4, timeClass: 'QUICK', tokenLimit: 2000, deviceTier: 'MID', trace: trace(id + ':bud', 'DEFAULT_BUDGET') },
     pendingQuestion: input.missingText ? { id: id + ':q1', clauseId: clause.id, slotId: 'text', optionRefs: [], trace: trace(id + ':q1t', 'TEXT_QUESTION') } : null, trace: trace(id + ':in', 'TURN_INPUT') };
+  if (input.capabilityView === undefined) return base;
+  const candidates = [...input.capabilityView.candidates];
+  const brainCapabilityId = cap.id;
+  const brainIncluded = candidates.some((candidate) => candidate.id === brainCapabilityId);
+  if (!brainIncluded) candidates.push(cap);
+  const viewPermissions = new Map<string, CapabilityPermission>();
+  for (const permission of input.capabilityView.permissions) {
+    const previous = viewPermissions.get(permission.capabilityId);
+    viewPermissions.set(permission.capabilityId, previous === undefined ? permission : {
+      capabilityId: permission.capabilityId,
+      state: strictestPermission(previous.state, permission.state),
+      trace: previous.trace,
+    });
+  }
+  const permissions: CapabilityPermission[] = candidates.map((candidate) => {
+    const supplied = viewPermissions.get(candidate.id);
+    const ownRulePermission = candidate.id === brainCapabilityId ? permissionFor(input) : null;
+    const state = supplied === undefined
+      ? ownRulePermission ?? 'NEVER'
+      : ownRulePermission === null ? supplied.state : strictestPermission(supplied.state, ownRulePermission);
+    return { capabilityId: candidate.id, state, trace: supplied?.trace ?? trace(id + ':view-permission:' + candidate.id, 'CAPABILITY_VIEW_PERMISSION') };
+  });
+  return { ...base, candidateCapabilities: candidates, permissions };
 }
 
 export function tapCortex(input: CortexTapInput): { readonly ok: true; readonly value: CortexTap } | { readonly ok: false; readonly error: string } {
@@ -78,6 +111,13 @@ export function tapCortex(input: CortexTapInput): { readonly ok: true; readonly 
     const capabilityId = d.decision.kind === 'RUN' ? d.decision.capabilityId : null;
     const tie = input.ruleVotes === undefined ? null : resolveRuleVotes(input.ruleVotes);
     const ruleConflict = tie !== null && tie.ok && tie.value.conflict !== null ? plainConflictNote(input.toolId || 'this tool', tie.value.conflict) : undefined;
-    return { ok: true, value: { kind, capabilityId, reasonCodes: Object.keys(d.reasonCodes), brainDid, agrees, ...(ruleConflict !== undefined ? { ruleConflict } : {}) } };
+    const capabilityFields = input.capabilityView === undefined ? {} : {
+      alternativesSeen: new Set([
+        ...input.capabilityView.candidates.map((candidate) => candidate.id),
+        ...(input.capabilityView.candidates.some((candidate) => candidate.id === (input.toolId || 'tool')) ? [] : [input.toolId || 'tool']),
+      ]).size,
+      brainToolChosen: d.decision.kind === 'RUN' && d.decision.capabilityId === (input.toolId || 'tool'),
+    };
+    return { ok: true, value: { kind, capabilityId, reasonCodes: Object.keys(d.reasonCodes), brainDid, agrees, ...(ruleConflict !== undefined ? { ruleConflict } : {}), ...capabilityFields } };
   } catch (e) { return { ok: false, error: 'cortex tap failed: ' + (e instanceof Error ? e.message : 'unknown') }; }
 }
