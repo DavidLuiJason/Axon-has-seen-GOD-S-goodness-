@@ -86,6 +86,18 @@ const NUMBER_TOOLS_CAPABILITY = {
     examples: ['spell the number 12', 'spell out 42', 'spell 100'],
     status: 'available',
     link: { actionId: 'number.words' },
+  }, {
+    id: 'act.loan-calculator',
+    purpose: 'Loan payment calculator',
+    examples: ['calculate a loan of 12000 at 1% over 1 year'],
+    status: 'available',
+    link: { actionId: 'finance.loan' },
+  }, {
+    id: 'act.split-bill',
+    purpose: 'Split a bill with a tip',
+    examples: ['split a bill of 120 with a 15% tip among 4 people'],
+    status: 'available',
+    link: { actionId: 'finance.split' },
   }] as ChatAction[],
 } as const;
 
