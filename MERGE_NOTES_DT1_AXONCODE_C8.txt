@@ -1,0 +1,21 @@
+MERGE NOTES: AXON CODE CONTINUATION 8 (DT1, 2026-12-01)
+Drop this zip into the repository top level like the other merge zips. It adds and changes files only under axon-code/, plus docs/AXON_CODE_PLAN.md, docs/AXON_CODE_SCREEN_READINESS.md, docs/AXON_CODE_C8_BOARD_LINES.md, workstreams/AXON_CODE.txt and two small text files at the top level. It does NOT touch NOW.txt, MERGE_TAG.txt, src/, tests/, tools/, package.json at the root, .github/ or any brain file. It does not include a workflow file (auto-unpack refuses those).
+
+ONE THING FOR YOU TO DO BY HAND (2 minutes)
+Copy axon-code/ADD_BY_HAND/axon-code-verify.yml to .github/workflows/axon-code-verify.yml in the GitHub web page ("Add file", "Create new file"), commit, open Actions, pick "axon-code-verify", press "Run workflow". When it ends, download the artifact "axon-code-ci-results" and give it to me with the text of the first red step. That run is the first time any browser script of AXON Code will ever execute.
+
+WHAT CHANGED (all proven only in Node, in the authoring environment)
+- ui/workbench.js: files are saved before every run; runs go through a dispatcher so a queued job starts by itself.
+- src/runtime/browserOpaqueWorkerProvider.ts: worker setup names are no longer visible to user code; the worker's own postMessage cannot be reached through the prototype chain.
+- New engines: Code Reader, coder loop with three proven templates, security lane, per-tier budgets, Python sandboxed frame (source and parent protocol only).
+- New: verify:final (one honest verdict), 68 new Node tests, results/cx8-continuation8.json, registry regenerated (101 rows).
+- New docs: axon-code/docs/AXON_CODE_COMPLETION_REPORT_DT1_V2.md (the remaining list), DECISIONS_D1_D6, MAIN_APP_WIRING, ANDROID_STEPS, AI_STUDIO_SCREEN_PROMPT.
+
+WHAT IS NOT PROVEN
+Nothing ran in Chromium. Nothing ran on a phone. The tile stays coming-soon. About 44 percent complete (ESTIMATE), 0 percent LIVE.
+
+KNOWN GAP IN THE ZIP I WAS GIVEN
+axon-code/MERGE_SET.txt and FILES_MANIFEST.txt list docs/DEVICE_PROOF_DEVICES.md, which is not in the zip I was given (the new repo may have it). I did not recreate it, so I did not overwrite it. If the repo does not have it, verify:director will report it missing; tell me and I will restore it.
+
+BASELINE COMPARISON (per test file, same sandbox, untouched zip versus this merge)
+Before: 1,251 tests passing across the files that can start here; 22 files cannot start here (jsdom, fake-indexeddb, vendored packages are not installed in the sandbox). After: 1,319 tests passing (+68 new); the same 22 files cannot start here; no file that passed before fails now. tools/guard.mjs --strict passes on the merged tree.

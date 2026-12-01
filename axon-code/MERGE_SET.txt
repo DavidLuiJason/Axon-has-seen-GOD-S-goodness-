@@ -1,3 +1,4 @@
+ADD_BY_HAND/axon-code-verify.yml
 AXON_CODE_PROGRESS.json
 MERGE_SET.txt
 README.md
@@ -8,7 +9,12 @@ android/app/src/main/java/com/axoncode/host/MainActivity.kt
 android/build.gradle
 android/settings.gradle
 android/src/main/java/com/axoncode/host/AxonCodeHostPlugin.kt
+docs/AXON_CODE_AI_STUDIO_SCREEN_PROMPT.md
+docs/AXON_CODE_ANDROID_STEPS.md
 docs/AXON_CODE_APP_INTEGRATION.md
+docs/AXON_CODE_COMPLETION_REPORT_DT1_V2.md
+docs/AXON_CODE_DECISIONS_D1_D6.md
+docs/AXON_CODE_MAIN_APP_WIRING.md
 docs/AXON_CODE_PHONE_CAPABILITY_MATRIX.md
 docs/AXON_CODE_SCREEN_CONTRACT.json
 docs/BRAIN_GATEWAY_CONTRACT.md
@@ -47,6 +53,7 @@ docs/c7-evidence/CONTINUATION7_PARTIAL.md
 package-lock.json
 package.json
 requirements-linux-pty.txt
+results/cx8-continuation8.json
 results/r14-browser-verification.json
 results/r14-clean-reapply.json
 results/r14-continuation4.json
@@ -96,6 +103,8 @@ src/analysis/platformProjectInspector.ts
 src/analysis/toolchainDiagnostics.ts
 src/analysis/typescriptProjectDiagnostics.ts
 src/autoFix.ts
+src/coder/coderLoop.ts
+src/coder/templates.ts
 src/contracts/approvedPatchService.ts
 src/contracts/brainGateway.ts
 src/debug/debugSessions.ts
@@ -130,10 +139,12 @@ src/preview/managedPreviewServer.mjs
 src/projectAnalyzer.ts
 src/providers/wasm/wasm-worker.mjs
 src/providers/wasm/wasmProvider.mjs
+src/reader/codeReader.ts
 src/resources/adaptiveExecution.ts
 src/resources/lagControl.ts
 src/resources/lagProtection.ts
 src/resources/resourceGovernor.ts
+src/resources/tierBudgets.ts
 src/runtime/androidHostProvider.ts
 src/runtime/browserHostConformance.ts
 src/runtime/browserOpaqueWorkerProvider.ts
@@ -144,6 +155,7 @@ src/runtime/javascriptWorker.ts
 src/runtime/platformCapabilities.ts
 src/runtime/projectBundler.ts
 src/runtime/pyodideWorkerProvider.ts
+src/runtime/pythonFrame.ts
 src/runtime/runtimeReadiness.ts
 src/runtime/sandboxedLanguageRuntime.ts
 src/runtime/sourceMaps.ts
@@ -155,6 +167,7 @@ src/security/archiveSafety.ts
 src/security/safeTelemetry.ts
 src/security/secretRedactor.ts
 src/security/securityArtifactRedaction.ts
+src/security/securityLane.ts
 src/security/workspaceTrust.ts
 src/security/zipExtractor.ts
 src/selectiveExecution.ts
@@ -182,6 +195,15 @@ src/workspace/projectExport.ts
 src/workspace/projectLifecycle.ts
 src/workspace/projectSelection.ts
 src/workspace/workingCopy.ts
+tests/cx7-s1-frame-fixture.mjs
+tests/cx7-s1-python-frame.integration.py
+tests/cx7-s1-python-frame.test.mjs
+tests/cx7-s2-worker-scope.test.mjs
+tests/cx7-s3-s4-run-dispatch.test.mjs
+tests/cx7-s5-verify-final.test.mjs
+tests/cx8-code-reader.test.mjs
+tests/cx8-coder-and-budgets.test.mjs
+tests/cx8-security-lane.test.mjs
 tests/fixtures/r14/typescript-golden-corpus.json
 tests/fixtures/round10/ai-tool/package.json
 tests/fixtures/round10/ai-tool/src/main.ts
@@ -315,6 +337,8 @@ tools/serve-ui.mjs
 tools/test-round12-pty.py
 tools/verify-browser.mjs
 tools/verify-director.mjs
+tools/verify-final-lib.mjs
+tools/verify-final.mjs
 tools/verify-round5-host-diagnostics.mjs
 tsconfig.build.json
 tsconfig.json
@@ -322,6 +346,7 @@ ui/browserJobs.js
 ui/engineBootstrap.js
 ui/engines.js
 ui/index.html
+ui/runDispatcher.js
 ui/terminalEndpoint.js
 ui/workbench.css
 ui/workbench.js

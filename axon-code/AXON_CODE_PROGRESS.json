@@ -10,7 +10,7 @@
     "historicalSha256Verified": 424,
     "historicalSha256Mismatches": 0
   },
-  "phaseA": "BLOCKED \u2014 WP0/C1 clean-install integrity and WP2/WP12 real IndexedDB reload evidence remain unavailable; WP5 host-enforced quotas/isolation grades are incomplete.",
+  "phaseA": "BLOCKED — WP0/C1 clean-install integrity and WP2/WP12 real IndexedDB reload evidence remain unavailable; WP5 host-enforced quotas/isolation grades are incomplete.",
   "workPackages": {
     "WP0": {
       "state": "BLOCKED",
@@ -522,7 +522,7 @@
     }
   },
   "lastCommand": "nohup node --test tests/*.test.mjs > /tmp/r14c5-final-full.txt 2>&1",
-  "resumeRule": "Director review next. Do not claim browser or Android validation. Next close preview iframe event bridge and inbound LSP hostile-frame tests; wire gateway to real providers only after explicit provider/host acceptance, and implement pause/resume only with real host suspension or checkpoint support.",
+  "resumeRule": "Continuation 8 (DT1, 2026-12-01) is merged. Next: owner adds axon-code/ADD_BY_HAND/axon-code-verify.yml as .github/workflows/axon-code-verify.yml and runs it; DT1 reads the logs from the top and fixes. Do not claim browser or Android validation until registry rows say TESTED. The remaining list is docs/AXON_CODE_COMPLETION_REPORT_DT1_V2.md.",
   "directorVerification": {
     "date": "2026-11-09",
     "by": "Director (Claude), independent run on a clean extraction",
@@ -616,7 +616,7 @@
       "note": "the builder rewrote workstreams/AXON_CODE.txt and dropped the OWNS and MUST NOT TOUCH lines; the Director restored them"
     }
   },
-  "phaseB": "IN PROGRESS \u2014 Continuation 4 P7\u2013P13 Node-provable scope implemented. Full Node regression 1,312/1,312 passes. Browser/Android validation, native process confinement, full provider dispatch and pause/resume remain incomplete.",
+  "phaseB": "IN PROGRESS — Continuation 4 P7–P13 Node-provable scope implemented. Full Node regression 1,312/1,312 passes. Browser/Android validation, native process confinement, full provider dispatch and pause/resume remain incomplete.",
   "lastResult": "Continuation 5 Q1-Q8: 64/64 package tests; exact full suite 1,381/1,381 pass, 0 fail, 0 skipped; typecheck/build and deterministic UI build pass.",
   "continuation3": {
     "P1": {
@@ -783,7 +783,7 @@
       "skipped": 0,
       "negativeTests": 55,
       "realCompiledModuleMutantsCaught": 6,
-      "P13CompiledMutant": "NOT RUN \u2014 Android compiler/toolchain unavailable"
+      "P13CompiledMutant": "NOT RUN — Android compiler/toolchain unavailable"
     },
     "cleanBaseReapply": {
       "status": "PASS",
@@ -923,7 +923,7 @@
         "uiBundleBytes": 16777216,
         "queueThroughputPerSecondMinimum": 100
       },
-      "phonePerformance": "NOT RUN \u2014 no physical Android device was used.",
+      "phonePerformance": "NOT RUN — no physical Android device was used.",
       "memoryScope": "WASM guest linear memory only; this is not total process RSS or Android memory."
     },
     "limitations": [
@@ -982,5 +982,32 @@
       "registryStatusesValid": true,
       "budgetPassed": true
     }
+  },
+  "continuation8": {
+    "date": "2026-12-01",
+    "director": "DT1",
+    "built": [
+      "CX7-S2 worker setup scope + prototype scrub (vm tests, mutant)",
+      "CX7-S3 save before run",
+      "CX7-S4 RunDispatcher (queued jobs start by themselves)",
+      "CX7-S1 Python sandboxed frame source + parent protocol (Node only; Chromium acceptance NOT RUN)",
+      "CX7-S5 verify:final verdict ladder",
+      "AC1 Code Reader",
+      "CODER loop + 3 proven templates",
+      "AC5 security lane (declared scope)",
+      "per-tier budgets (ESTIMATE)",
+      "cloud workflow file to add by hand",
+      "docs: D1-D6, main app wiring plan, Android steps, AI Studio screen prompt"
+    ],
+    "newNodeTests": 68,
+    "notDone": [
+      "Chromium run of anything",
+      "Python Run button in the workbench",
+      "Android compile and phone proof",
+      "main app wiring (root files)",
+      "outside-model coder",
+      "AI Studio screen"
+    ],
+    "completionEstimate": "about 44 percent; LIVE 0 percent"
   }
 }

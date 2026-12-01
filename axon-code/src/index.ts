@@ -81,3 +81,11 @@ export * from './environment/npmPackageManagerAdapter.js';
 export * from './environment/pipPackageManagerAdapter.js';
 export * from './versionControl/gitProvider.js';
 export * from './storage/fileBackedKeyValueStore.js';
+
+// Continuation 8 (DT1): reader, coder loop, security lane, tier budgets, Python frame.
+export * from './reader/codeReader.js';
+export * from './coder/coderLoop.js';
+export * from './coder/templates.js';
+export * from './security/securityLane.js';
+export * from './resources/tierBudgets.js';
+export * from './runtime/pythonFrame.js';

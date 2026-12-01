@@ -77,3 +77,6 @@ A button that does not work yet is shown disabled with the reason ("Not availabl
 | pyodide-cpython-wasm-worker | BLOCKED | MIXED |
 | reproducible-clean-install | BLOCKED | T1 |
 | typescript-language-server | BLOCKED | T1 |
+
+## Continuation 8 note (DT1)
+The AI Studio screen prompt now exists: `axon-code/docs/AXON_CODE_AI_STUDIO_SCREEN_PROMPT.md`. New states the screen must show: Queued, Saved before run, and the Python frame as "Not available yet" until a Chromium run proves it. Registry count is 101, not 42.

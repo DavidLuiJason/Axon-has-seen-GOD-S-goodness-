@@ -1,0 +1,52 @@
+# =====================================================================================
+#  AXON Code verification (cloud). ADD THIS FILE BY HAND at  .github/workflows/axon-code-verify.yml
+#  (GitHub does not let a zip install or change workflow files; auto-unpack refuses them).
+#  It runs only when axon-code/ changes, or when you press "Run workflow". It never deploys anything.
+#  It is the ONLY place the browser scripts (Chromium) have a chance to run. Read its log from the top, not the green icon.
+# =====================================================================================
+name: axon-code-verify
+on:
+  workflow_dispatch: {}
+  push:
+    paths: ['axon-code/**', '.github/workflows/axon-code-verify.yml']
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults: { run: { working-directory: axon-code } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Clean install (this is the reproducible-clean-install evidence)
+        id: install
+        run: npm ci 2>&1 | tee ../axon-code-install.log
+      - name: Typecheck and build
+        run: npm run typecheck && npm run build
+      - name: Node suites (one process per file)
+        run: node tools/verify-director.mjs || true
+      - name: Playwright and Chromium
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Build the UI bundle
+        run: node tools/build-ui.mjs
+      - name: Browser acceptance scripts (each result kept, a failure does not hide the others)
+        run: |
+          mkdir -p ../axon-code-ci-results
+          for s in tests/r14-r1-browser-run.integration.py tests/r14-r4-performance.integration.py tests/r14-r6-acceptance.integration.py tests/r14-wp02-wp12-browser.integration.py tests/prer5-browser.integration.py tests/round4-browser.integration.py tests/round6-browser.integration.py tests/round10-browser-projects.integration.py tests/round12-browser-runtime.integration.py tests/round12-workbench-ui.integration.py tests/cx7-s1-python-frame.integration.py; do
+            name=$(basename "$s" .py)
+            ( timeout 900 python "$s" > "../axon-code-ci-results/$name.log" 2>&1; echo "exit=$?" >> "../axon-code-ci-results/$name.log" ) || true
+          done
+          node tools/verify-browser.mjs > ../axon-code-ci-results/verify-browser.log 2>&1 || true
+      - name: One verdict
+        run: node tools/verify-final.mjs --reuse-summary | tee ../axon-code-ci-results/verify-final.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: axon-code-ci-results
+          path: |
+            axon-code-ci-results
+            axon-code-install.log
+            axon-code/VERIFY_SUMMARY.json
+            axon-code/VERIFY_FINAL.json

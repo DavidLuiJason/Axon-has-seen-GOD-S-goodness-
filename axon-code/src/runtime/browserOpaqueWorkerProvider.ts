@@ -188,11 +188,13 @@ const SANDBOX_FRAME_HTML = `<!doctype html>
   const marker = '__axonWorkerFrame';
   const emit = (message) => parent.postMessage({ [marker]: true, ...message }, '*');
   const workerSource = [
+    "(() => {",
     "const nativePost = self.postMessage.bind(self);",
     "const disabled = ['fetch','XMLHttpRequest','WebSocket','EventSource','indexedDB','importScripts','BroadcastChannel','caches','Worker','SharedWorker','WebTransport','RTCPeerConnection'];",
     "for (const key of disabled) { try { Object.defineProperty(self, key, { value: undefined, writable: false, configurable: false }); } catch (_) { try { self[key] = undefined; } catch (_) {} } }",
     "try { Object.defineProperty(self, 'postMessage', { value: undefined, writable: false, configurable: false }); } catch (_) {}",
     "try { Object.defineProperty(self, 'close', { value: undefined, writable: false, configurable: false }); } catch (_) {}",
+    "for (let proto = Object.getPrototypeOf(self); proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) { for (const key of ['postMessage','close','fetch','XMLHttpRequest','WebSocket','EventSource','importScripts','BroadcastChannel','Worker','SharedWorker']) { if (Object.prototype.hasOwnProperty.call(proto, key)) { try { Object.defineProperty(proto, key, { value: undefined, writable: false, configurable: false }); } catch (_) {} } } }",
     "self.onmessage = async (event) => {",
     "  const req = event.data;",
     "  if (!req || typeof req !== 'object') return;",
@@ -208,7 +210,8 @@ const SANDBOX_FRAME_HTML = `<!doctype html>
     "  self.onunhandledrejection = (event) => { event.preventDefault(); if (!failureReported && !outputBlocked) { failureReported = true; reportError(event.reason, 'JAVASCRIPT_UNHANDLED_REJECTION'); } };",
     "  let fn; try { const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor; fn = new AsyncFunction('console', 'readline', req.source + '\\\\n//# sourceURL=' + req.sourceUrl); } catch (error) { reportError(error, 'JAVASCRIPT_SYNTAX_ERROR'); return; }",
     "  try { const result = await fn(safeConsole, async () => stdin.length ? stdin.shift() : null); await new Promise((resolve) => setTimeout(resolve, 25)); if (failureReported || outputBlocked) return; if (result !== undefined) write('stdout', ['return:', result]); if (!outputBlocked) nativePost({ type: 'completed', exitCode: 0 }); } catch (error) { if (!outputBlocked && !failureReported) reportError(error, 'JAVASCRIPT_RUNTIME_ERROR'); }",
-    "};"
+    "};",
+    "})();"
   ].join('\\n');
 
   function createWorker(id) {

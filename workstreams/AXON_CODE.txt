@@ -9,5 +9,7 @@ NOT BEING DONE HERE: AXON Web, Apps, Games, AI Studio screens, tools-to-brain re
 PRODUCT: own screen in AXON Tools (grey tile today). The user runs code; AXON runs background jobs; both can pause, resume, cancel (a USER may cancel any job in their workspace). Job service first, screen second. Phones: Infinix Note 10 (4 GB) now, Infinix Hot 60i (8 GB) soon.
 SCREENS: docs/AXON_CODE_SCREEN_CONTRACT.json (ids and states) and docs/AXON_CODE_SCREEN_READINESS.md (Director's file). JavaScript Run, output, stdin and jobs panel exist; Python in the browser does not yet (show Not available yet).
 WHAT RUNS WHERE: axon-code/docs/AXON_CODE_PHONE_CAPABILITY_MATRIX.md.
-NEXT: continue continuation 7 from S1, one package per delta; then the cloud verify run, device proof on both phones, the Director's final check (npm run verify:final) and the AI Studio screens prompt.
-WAITING ON THE OWNER: axon-code-ci-results (browser logs); device proof on the phones.
+NEXT: owner adds axon-code/ADD_BY_HAND/axon-code-verify.yml as .github/workflows/axon-code-verify.yml and runs it once (workflow files cannot arrive by zip). DT1 reads the logs, fixes, then root wiring (axon-code/docs/AXON_CODE_MAIN_APP_WIRING.md), the AI Studio screen (axon-code/docs/AXON_CODE_AI_STUDIO_SCREEN_PROMPT.md), Android compile and phone proof (axon-code/docs/AXON_CODE_ANDROID_STEPS.md). Remaining list and plan: axon-code/docs/AXON_CODE_COMPLETION_REPORT_DT1_V2.md.
+DECISIONS D1 TO D6: made by DT1 on 2026-12-01, axon-code/docs/AXON_CODE_DECISIONS_D1_D6.md.
+WAITING ON THE OWNER: add the workflow file by hand and run it; send back the axon-code-ci-results artifact; device proof on both phones later.
+STATE 2026-12-01 (Continuation 8): about 44 percent complete, 0 percent LIVE. Registry 101 rows. Continuation 7 stage names S1 to S6 are CX7-S1 to CX7-S6 (they clash with the brain's S0 to S17).

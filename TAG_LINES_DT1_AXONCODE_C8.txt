@@ -1,0 +1,1 @@
+AXON CODE C8 (DT1, 2026-12-01): ~44% complete, LIVE 0%. 68 new Node tests; registry 101 rows. Owner action: add axon-code/ADD_BY_HAND/axon-code-verify.yml as .github/workflows/axon-code-verify.yml by hand. NOW.txt and MERGE_TAG.txt were NOT touched (brain accounts own them).

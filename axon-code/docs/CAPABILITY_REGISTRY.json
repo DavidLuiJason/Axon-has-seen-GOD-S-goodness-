@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedFrom": "results/*.json",
-  "resultSetSha256": "dbaed522369512a70ae87c49913797de3a98540c437abdc3968706c2022daa9b",
-  "capabilityCount": 86,
+  "resultSetSha256": "fe585ae905d4751855cb6505a880644010c41f3daaf0195f7866acdbb5904bf2",
+  "capabilityCount": 101,
   "capabilities": [
     {
       "id": "android-and-editor-host-contracts",
@@ -488,6 +488,17 @@
       ]
     },
     {
+      "id": "brain-gateway-wired-through-main-app",
+      "status": "NOT IMPLEMENTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-GATEWAY-WIRING-NOT-IMPL"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
       "id": "browser-acceptance-suite",
       "status": "NOT RUN",
       "grade": "T1",
@@ -518,6 +529,28 @@
       ],
       "resultFiles": [
         "results/r14-p6-storage-recovery.json"
+      ]
+    },
+    {
+      "id": "browser-job-dispatch-in-chromium",
+      "status": "NOT RUN",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S4-BROWSER-NOT-RUN"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
+      "id": "browser-job-dispatch-queue",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S4-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
       ]
     },
     {
@@ -578,6 +611,17 @@
       ]
     },
     {
+      "id": "code-reader-plain-findings",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-AC1-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
       "id": "codemirror6-android-performance",
       "status": "NOT RUN",
       "grade": "T3",
@@ -623,6 +667,39 @@
       ],
       "resultFiles": [
         "results/r14-host-provider-gates.json"
+      ]
+    },
+    {
+      "id": "coder-outside-model-connector",
+      "status": "NOT IMPLEMENTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-CODER-OUTSIDE-NOT-IMPL"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
+      "id": "coder-proven-templates",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-TEMPLATES-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
+      "id": "coder-slot-proposal-loop",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-CODER-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
       ]
     },
     {
@@ -815,6 +892,28 @@
       ]
     },
     {
+      "id": "javascript-worker-hardening-browser-probe",
+      "status": "NOT RUN",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S2-BROWSER-NOT-RUN"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
+      "id": "javascript-worker-setup-scope-hardening",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S2-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
       "id": "legacy-workbench-ui-regression",
       "status": "TESTED",
       "grade": "T1",
@@ -867,6 +966,17 @@
       ],
       "resultFiles": [
         "results/r14-wp06-package-manager.json"
+      ]
+    },
+    {
+      "id": "per-tier-device-budgets",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-TIER-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
       ]
     },
     {
@@ -981,6 +1091,28 @@
       ]
     },
     {
+      "id": "python-browser-sandboxed-frame",
+      "status": "NOT RUN",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S1-BROWSER-NOT-RUN"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
+      "id": "python-sandboxed-frame-protocol",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S1-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
       "id": "r14-continuation5-start-gate",
       "status": "TESTED",
       "grade": "T1",
@@ -1027,6 +1159,28 @@
       ]
     },
     {
+      "id": "run-saves-files-before-running",
+      "status": "BUILT",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S3-BUILT"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
+      "id": "security-lane-declared-scope-audit",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-SEC-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
+      ]
+    },
+    {
       "id": "storage-recovery-trust-approval-redaction",
       "status": "TESTED",
       "grade": "T1",
@@ -1068,6 +1222,17 @@
       ],
       "resultFiles": [
         "results/r14-wp10-typescript-debugger.json"
+      ]
+    },
+    {
+      "id": "verify-final-verdict-ladder",
+      "status": "TESTED",
+      "grade": "T1",
+      "evidenceIds": [
+        "CX8-S5-NODE"
+      ],
+      "resultFiles": [
+        "results/cx8-continuation8.json"
       ]
     },
     {

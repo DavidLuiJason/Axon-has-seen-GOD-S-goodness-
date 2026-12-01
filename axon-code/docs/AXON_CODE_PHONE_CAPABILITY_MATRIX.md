@@ -29,3 +29,17 @@ Three places code can run: **WebView** (the page inside the AXON Android app, no
 - Bundle measurement: initial JavaScript (834,327 bytes), lazy xterm chunks (432,996 bytes), Pyodide pack (13,532,188 bytes) and total assets (14,817,006 bytes) are measured in `build/ui/size-report.json`. Browser 4x CPU performance and phone measurements are NOT RUN.
 - The Director's `docs/AXON_CODE_SCREEN_READINESS.md` was not present in the supplied base, so its table was not edited or recreated.
 \n- Continuation 6 result derivation: `docs/CAPABILITY_REGISTRY.json` now contains 86 rows from `results/*.json`; browser/phone capabilities remain NOT RUN where no real browser/device evidence exists.\n
+## Continuation 8 update (DT1, 2026-12-01)
+
+Registry is now 101 rows (55 TESTED, 26 NOT RUN, 12 BLOCKED, 6 BUILT, 2 NOT IMPLEMENTED), derived by `tools/derive-capability-status.mjs`. The earlier counts quoted in this file (77, 86) are older. TESTED still means Node on a desktop host.
+
+| Capability | WebView on the phone | Desktop host (Node) | Android native host |
+|---|---|---|---|
+| Code Reader (brackets, JSON, CSS, HTML, unused and unreachable as LIKELY) | pure JavaScript, would run in the page; NOT wired to the screen | tested | n/a |
+| Coder loop and three proven templates | engine is pure; needs a Run approval; NOT wired | tested (real `node --test` on generated code) | n/a |
+| Outside-model coder | NOT IMPLEMENTED (needs the main app permission broker) | NOT IMPLEMENTED | n/a |
+| Security lane on declared files | pure; NOT wired | tested | n/a |
+| Per-tier budgets | numbers are ESTIMATE until a phone measures them | tested | n/a |
+| Run Python | frame and parent protocol written; Chromium acceptance NOT RUN; no Run button | Node worker tested | n/a |
+| Queued jobs start by themselves | wired into Run; Node-tested with an in-memory store; NOT run in a browser | n/a | n/a |
+| Files saved before every run | wired; checked by source order only | n/a | n/a |

@@ -31,7 +31,9 @@
     "verify:browser": "node tools/verify-browser.mjs",
     "test:r14:phase-a": "npm run build && node tools/run-r14-phase-a-suites.mjs && python3 tests/test-r14-pty-websocket.py",
     "test:r14:pty-websocket": "python3 tests/test-r14-pty-websocket.py",
-    "test:full-r14": "npm run build && node tools/run-r14-full-regression.mjs"
+    "test:full-r14": "npm run build && node tools/run-r14-full-regression.mjs",
+    "verify:final": "node tools/verify-final.mjs",
+    "test:cx8": "npm run build && node --test tests/cx7-s1-python-frame.test.mjs tests/cx7-s2-worker-scope.test.mjs tests/cx7-s3-s4-run-dispatch.test.mjs tests/cx7-s5-verify-final.test.mjs tests/cx8-code-reader.test.mjs tests/cx8-coder-and-budgets.test.mjs tests/cx8-security-lane.test.mjs"
   },
   "dependencies": {
     "@codemirror/state": "6.7.6",

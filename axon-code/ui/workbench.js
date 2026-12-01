@@ -1,6 +1,7 @@
 import {planFileOperation} from '../dist/workbench/fileOperations.js';
 import {BrowserOpaqueWorkerProvider} from '../dist/runtime/browserOpaqueWorkerProvider.js';
 import {BrowserJobService} from './browserJobs.js';
+import {RunDispatcher} from './runDispatcher.js';
 const DB_NAME = 'axon-code-direct-workbench';
 const DB_VERSION = 1;
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
@@ -19,6 +20,7 @@ let terminalEngine;
 let browserWorkerProvider;
 let activeRun = null;
 let browserJobs;
+let runDispatcher = null;
 function setEditorValue(value) {
   legacyEditor.value = String(value ?? '');
   codeEditor?.setValue(legacyEditor.value);
@@ -485,7 +487,7 @@ async function stopBrowserRun(reason = 'Stopped by user.') {
   activeRun = null;
   clearTimeout(run.timer);
   try { run.worker.terminate(); } catch {}
-  if (browserJobs && run.jobId) { try { await browserJobs.cancel(run.jobId); await renderJobs(); } catch {} }
+  if (browserJobs && run.jobId) { try { if (runDispatcher) await runDispatcher.cancel(run.jobId); else await browserJobs.cancel(run.jobId); await renderJobs(); } catch {} }
   $('stopButton').disabled = true;
   $('runButton').disabled = !activePath;
   $('runStatus').textContent = reason;
@@ -498,15 +500,18 @@ async function runBrowserJavaScript() {
   const source = buffers.get(activePath)?.content;
   if (typeof source !== 'string') throw new Error('The active source buffer is unavailable.');
   if (new TextEncoder().encode(source).byteLength > 1024 * 1024) throw new Error('Source exceeds the 1 MiB browser execution limit.');
+  // CX7-S3: a runaway worker can crash the page on a small phone, so every unsaved file is written to the project store BEFORE the run starts.
+  try { await saveAll(); } catch (error) { throw new Error(`Run cancelled: your files could not be saved first (${error?.message ?? error}).`); }
   if (!browserWorkerProvider) {
     browserWorkerProvider = new BrowserOpaqueWorkerProvider(document);
     await browserWorkerProvider.initialize();
   }
   if (activeRun) await stopBrowserRun('Previous run terminated before starting a new run.');
-  const job = browserJobs ? await browserJobs.create({ owner: activeProject.id, origin: 'user', kind: 'javascript' }) : null;
+  const runPath = activePath;
+  const startRun = async (job) => {
   let worker;
   try { worker = browserWorkerProvider.createWorker(); }
-  catch (error) { if (job) await browserJobs.transition(job.id, 'failed', String(error)); throw error; }
+  catch (error) { if (job && !runDispatcher) await browserJobs.transition(job.id, 'failed', String(error)); throw error; }
   const started = performance.now();
   const run = { worker, jobId: job?.id ?? null, timer: 0, outputBytes: 0, settled: false };
   activeRun = run;
@@ -514,14 +519,14 @@ async function runBrowserJavaScript() {
   $('stopButton').disabled = false;
   $('runStatus').textContent = 'Running in an opaque-origin worker…';
   void renderJobs();
-  updateOutput(`Running ${activePath}…`);
+  updateOutput(`Running ${runPath}…`);
   const finish = (message) => {
     if (run.settled) return;
     run.settled = true;
     clearTimeout(run.timer);
     if (activeRun === run) activeRun = null;
     worker.terminate();
-    if (browserJobs && run.jobId) { const state = message.startsWith('Completed') ? 'completed' : 'failed'; void browserJobs.transition(run.jobId, state, message).then(renderJobs).catch(() => {}); }
+    if (browserJobs && run.jobId) { const state = message.startsWith('Completed') ? 'completed' : 'failed'; void (runDispatcher ? runDispatcher.settle(run.jobId, state, message) : browserJobs.transition(run.jobId, state, message)).then(renderJobs).catch(() => {}); }
     $('stopButton').disabled = true;
     $('runButton').disabled = !activePath;
     $('runStatus').textContent = message;
@@ -542,7 +547,15 @@ async function runBrowserJavaScript() {
   });
   worker.addEventListener('error', (event) => finish(`Worker error: ${event.message ?? 'Unknown error'}`));
   run.timer = setTimeout(() => finish('Time limit exceeded (5 seconds); worker terminated.'), 5000);
-  worker.postMessage({ type: 'axon-execute', source, sourceUrl: `axon-user://${encodeURIComponent(activePath)}`, outputLimitBytes: 256 * 1024, stdin: $('stdinInput').value.split('\n').slice(0, 128) });
+  worker.postMessage({ type: 'axon-execute', source, sourceUrl: `axon-user://${encodeURIComponent(runPath)}`, outputLimitBytes: 256 * 1024, stdin: $('stdinInput').value.split('\n').slice(0, 128) });
+  };
+  if (browserJobs && runDispatcher) {
+    const job = await runDispatcher.submit({ owner: activeProject.id, origin: 'user', kind: 'javascript', start: startRun });
+    if (job.state === 'queued') { $('runStatus').textContent = 'Queued: another job is running.'; updateOutput('Queued: another job is running. It will start by itself.'); void renderJobs(); }
+  } else {
+    const job = browserJobs ? await browserJobs.create({ owner: activeProject.id, origin: 'user', kind: 'javascript' }) : null;
+    await startRun(job);
+  }
 }
 
 async function renderJobs() {
@@ -560,7 +573,7 @@ async function renderJobs() {
     const cancel = document.createElement('button'); cancel.textContent = 'Cancel'; cancel.disabled = !['queued', 'running'].includes(job.state);
     cancel.addEventListener('click', async () => {
       if (activeRun?.jobId === job.id) await stopBrowserRun('Cancelled by user.');
-      else { await browserJobs.cancel(job.id); await renderJobs(); }
+      else { if (runDispatcher) await runDispatcher.cancel(job.id); else await browserJobs.cancel(job.id); await renderJobs(); }
     });
     row.append(details, pause, resume, cancel);
     target.append(row);
@@ -634,7 +647,7 @@ window.addEventListener('beforeunload',(event)=>{ if (activeRun) { try { activeR
 window.addEventListener('keydown',(event)=>{if ((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='p'){event.preventDefault();showPalette();}});
 
 try {
-  db = await openDatabase(); browserJobs = new BrowserJobService(await openJobDatabase()); await browserJobs.interruptRunning(); installPreviewErrorBridge(); await refreshResources(); await loadCapabilities();
+  db = await openDatabase(); browserJobs = new BrowserJobService(await openJobDatabase()); runDispatcher = new RunDispatcher(browserJobs); await browserJobs.interruptRunning(); installPreviewErrorBridge(); await refreshResources(); await loadCapabilities();
   const projects = await listProjects();
   if (projects.length) await openProject(projects[0].id);
   updateOutput(`AXON Code direct-user Workbench loaded.\n${projects.length} local project(s) found.\nThe browser workbench does not depend on AXON Brain. Native execution and terminal remain host-provider capabilities.`);
