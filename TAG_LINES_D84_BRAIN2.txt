@@ -1,0 +1,11 @@
+D84 BRAIN2 (continues D321 BRAIN1; written 2026-12-01). Shadow only: nothing here changes a reply.
+
+APPEND TO MERGE_TAG.txt (newest first, top):
+2026-12-01 | D84 BRAIN2 S9 + S10 + S14 L1 + S16 [files new: src/brain/mind/task/councilFindings.ts, verificationRecord.ts, fixCycle.ts, src/brain/mind/governor/resourceGovernor.ts, src/brain/mind/protocol/recipes.ts, src/brain/mind/stageLabels.ts; changed: src/brain/mind/stages.ts (6 note texts), tests/orchestrator.test.ts and tests/dialogueQuestions.test.ts (pins now use stageLabels.ts), package.json (test:kernel +4); tests stageLabelsS16 10, fixCycleS9 15310, resourceGovernorS10 75, recipesS14 43; docs/BRAIN_BRAIN2_D84.md] | D84 CHECKED: 38 of 38 deliberate breaks caught; guards meaningNoPhrases, mindPipeline, valuesGuard, brainBoundary, directorNap, roadmapSize pass; neighbours orchestrator 233, dialogueQuestions 38, cortexTap 6, appShadowFeeds 95, shadowFeeds 13, needFlags 208, cortexRealSourcesD321 39 pass. Pure modules, NO production caller yet.
+
+APPEND TO INTAKE_LOG.md:
+2026-12-01 | D84 intake: roadmap v21.3, DIRECTOR_HANDOFF_D0_CG1.md, Untitled 38 (D321's last chat: BRAIN1 done, S9/S10/S16/S14 L1 asked, nothing built before its limit) and zip "main (10) (7)" (already holds BRAIN1) read.
+
+NOW.txt NEXT field (replace only after you confirm the merge order): "S9, S10, S14 L1, S16 done by D84; Director: tap prefetch for A1 after S6, S11 design, S17; ChatGPT: S6"
+
+PROPOSED LINE for DIRECTOR_NAP.txt board (replace D84's line; max 300 characters): D84 (2026-12-01): THE BRAIN, continuing D321. Done: S9 fix cycle, S10 resource governor, S14 level 1 recipes, S16 stage labels. Next: S11 design, S17. ~45% of the Director brain stages.

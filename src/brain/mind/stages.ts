@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * B1 stage implementations. Understanding beyond placeholder structure is deferred.
+ * B1 stage implementations. Understanding beyond placeholder structure is deferred. The words of the placeholder notes live in stageLabels.ts (S16).
  */
 import type { BrainProvider, BrainRequest } from '../types';
 import { maskCodeRegions } from '../symbols/protect';
@@ -24,6 +24,7 @@ import { readsAsRequest, stepDialogue, type DialogueHost } from './dialogue/dial
 import { routeMessage, routerNote, type RouterResult } from './router/routerShadow';
 import { binderDecisions } from './router/routerBinder';
 import { getSchema } from './schema/actionSchemas';
+import { NOTE_DIALOGUE_NOT_HERE, NOTE_PLANNING_NOT_HERE, NOTE_RESOLUTION_NO_ANALYSIS, NOTE_RESOLUTION_NO_MEANING, NOTE_RESPONSE_PASSED, NOTE_VERIFICATION_NOT_HERE } from './stageLabels';
 
 function withEntry(context: MindContext, stage: StageId, state: StageState, note: string, patch: Partial<MindContext> = {}): MindContext {
   return { ...context, ...patch, entries: [...context.entries, { stage, state, note }] };
@@ -117,8 +118,8 @@ export function createStages(executor: ReturnType<typeof createLegacyExecutor>, 
     }
   }
   function resolution(context: MindContext): MindContext {
-    if (!context.analysis) return withEntry(context, 'resolution', 'not-built', 'not built: analysis is missing');
-    if (!context.meaning?.structure) return withEntry(context, 'resolution', 'not-built', 'not built: Meaning structure is missing');
+    if (!context.analysis) return withEntry(context, 'resolution', 'not-built', NOTE_RESOLUTION_NO_ANALYSIS);
+    if (!context.meaning?.structure) return withEntry(context, 'resolution', 'not-built', NOTE_RESOLUTION_NO_MEANING);
     try {
       const extracted = extractValues(context.utterance.text, context.analysis.segments, utcClock(now()));
       const values = extracted.ok ? extracted.values : [];
@@ -182,13 +183,13 @@ export function createStages(executor: ReturnType<typeof createLegacyExecutor>, 
   }
   function dialogue(context: MindContext): MindContext {
     // B05 D2a (shadow): with a dialogue host the stage runs and traces; without one it behaves exactly as before.
-    if (!dialogueHost) return withEntry(context, 'dialogue', 'not-built', 'not built: dialogue state arrives in B5');
+    if (!dialogueHost) return withEntry(context, 'dialogue', 'not-built', NOTE_DIALOGUE_NOT_HERE);
     const step = stepDialogue(dialogueHost.get(), context.utterance.text, readsAsRequest(context.resolutions));
     dialogueHost.set(step.state);
     return withEntry(context, 'dialogue', 'ran', step.note);
   }
   function planning(context: MindContext): MindContext {
-    return withEntry(context, 'planning', 'not-built', 'not built: planning arrives in B6');
+    return withEntry(context, 'planning', 'not-built', NOTE_PLANNING_NOT_HERE);
   }
   async function execution(context: MindContext): Promise<MindContext> {
     const request: BrainRequest = { text: context.utterance.text, place: context.utterance.place };
@@ -206,10 +207,10 @@ export function createStages(executor: ReturnType<typeof createLegacyExecutor>, 
     return withEntry(context, 'execution', 'ran', `legacy executor preserves current provider order and fallback${laneNote}`, { reply });
   }
   function verification(context: MindContext): MindContext {
-    return withEntry(context, 'verification', 'not-built', 'not built: verification arrives in B6');
+    return withEntry(context, 'verification', 'not-built', NOTE_VERIFICATION_NOT_HERE);
   }
   function response(context: MindContext): MindContext {
-    return withEntry(context, 'response', 'passed-through', 'B1 passes the legacy reply through unchanged');
+    return withEntry(context, 'response', 'passed-through', NOTE_RESPONSE_PASSED);
   }
   return [
     { id: 'intake', run: async (context) => intake(context) },

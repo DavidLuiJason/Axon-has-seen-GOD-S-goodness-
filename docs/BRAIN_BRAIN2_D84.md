@@ -1,0 +1,13 @@
+# BRAIN2 (Director D84, 2026-12-01): S9, S10, S14 level 1, S16
+Continues D321's BRAIN1 (already in zip "main (10) (7)"). Shadow only. Words: BUILT, ISOLATED-TESTED, NOT RUN, OPEN.
+
+WHAT WAS BUILT (all pure, no caller in production code yet; ISOLATED-TESTED)
+S9 fix cycle: councilFindings.ts turns council flags into one findings set (stable id seat:part, weights BLOCKING 8, HIGH 4, MEDIUM 2, LOW 1, gain = weight went down). verificationRecord.ts keeps a verify report as one record and writes it to the task record at the VERIFIED phase (a success claim is refused unless the report passed). fixCycle.ts decides DONE, FIX, RECHECK, WAIT, ASK_OWNER or STOP with counters. Precedence: owner decision pending, council STOP, verified success (an open council question still goes to the owner), resource decision, council question, step budget, round limit (default 2), two rounds without gain, two strikes (same rule as cortex/verifyRecover.ts). Rounds are written at the VERIFIED phase because a task record never goes back.
+S10 resource governor: governor/resourceGovernor.ts, one decision per step from the real budget view per domain (strictest wins): GO, GO_LIGHT, WAIT, ASK_OWNER, STOP. Unknown is never read as available. Verifying steps are protected. budgetSourceFrom plugs in src/budget/budgetView.ts.
+S14 level 1: protocol/recipes.ts, named ordered lists of EXISTING protocols or tools (2 to 8 steps). Recipe effects = worst step; permission needed if any step needs it or the effect is external or irreversible; no loops, no nesting, no Council seats, no retired steps. Owner yes lifts it to VALIDATED, never AVAILABLE. Stored packed in user data and re-checked against today's catalog on every read. Level 2 (proposals needing new abilities) is NOT built.
+S16: stageLabels.ts holds honest notes for the pipeline placeholders. Stage states are unchanged; only wording changed (no more "arrives in B5/B6").
+
+PROOF: 15,438 checks in four suites; 38 deliberate breaks, all caught (two survived first, tests added); guards and neighbour suites pass (see tag line).
+NOT RUN: full tsc, chained test:kernel, cloud build, phone. Strict tsc on the new files alone: clean.
+FINDINGS: (1) tests/brainGolden.test.ts already fails on the "help" reply text in the ORIGINAL zip (not caused by this merge). (2) The existing strike rule allows three attempts; FL4 says stop after two failures. I kept the existing rule for consistency: owner decision wanted. (3) With no real budget state fed in, the governor reads UNKNOWN: a step with effects would ask.
+NOT WIRED (hot files, parallel accounts): the orchestrator does not call fixCycle, governor or recipes yet.

@@ -6,6 +6,7 @@ import { deepStrictEqual } from 'node:assert';
 import { createAxonBrain } from '../src/brain/index';
 import { createOrchestrator } from '../src/brain/mind/orchestrator/orchestrator.ts';
 import type { ReplyLike } from '../src/brain/mind/orchestrator/orchestrator.ts';
+import { NOTE_VERIFICATION_NOT_HERE } from '../src/brain/mind/stageLabels.ts';
 import { formGoal, validatePlan } from '../src/brain/mind/plan/plan.ts';
 import { Dictionary } from '../src/brain/dictionary';
 import { createDictionarySlot } from '../src/brain/knowledge/dictionarySlot';
@@ -83,7 +84,7 @@ const ask = async (mode: 'off' | 'shadow' | 'on' | undefined, reply: ReplyLike |
   const ASKED = 'legacy executor preserves current provider order and fallback; direct lane yielded: the binder says ask';
   const mkTrace = (execution: string, resolution: string) => ({ utterance: {}, entries: [
     { stage: 'resolution', state: 'ran', note: resolution }, { stage: 'dialogue', state: 'ran', note: 'shadow: no pending question' },
-    { stage: 'execution', state: 'ran', note: execution }, { stage: 'verification', state: 'not-built', note: 'not built: verification arrives in B6' }] });
+    { stage: 'execution', state: 'ran', note: execution }, { stage: 'verification', state: 'not-built', note: NOTE_VERIFICATION_NOT_HERE }] });
   const NONE = '1 pieces; 0 matches, 0 questions, 0 unavailable, 1 none; ROUTER shadow: 0 fast, 0 ask, 1 deep';
   const MATCH = '1 pieces; 1 matches, 0 questions, 0 unavailable, 0 none; ROUTER shadow: 0 fast, 1 ask, 0 deep';
   const FOUNDATION = { content: 'I do not have a way to do that.', source: 'foundation' };

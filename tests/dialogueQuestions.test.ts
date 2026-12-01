@@ -1,12 +1,13 @@
 import { binderAsked, traceReadsAsRequest, withQuotedText, withStageNote, entryNote, TEXT_QUESTION } from '../src/brain/mind/orchestrator/dialogueQuestions.ts';
 import { deepStrictEqual } from 'node:assert';
+import { NOTE_VERIFICATION_NOT_HERE } from '../src/brain/mind/stageLabels.ts';
 
 let n = 0;
 let f = 0;
 const check = (ok: boolean, name: string) => { n++; if (!ok) { f++; console.log('FAIL ' + name); } };
 const same = (a: unknown, b: unknown) => { try { deepStrictEqual(a, b); return true; } catch { return false; } };
 const trace = (execution: string, resolution = '1 pieces; 1 matches, 0 questions, 0 unavailable, 0 none; ROUTER shadow: 0 fast, 1 ask, 0 deep') => ({ utterance: {}, entries: [
-  { stage: 'resolution', state: 'ran', note: resolution }, { stage: 'execution', state: 'ran', note: execution }, { stage: 'verification', state: 'not-built', note: 'not built: verification arrives in B6' }] });
+  { stage: 'resolution', state: 'ran', note: resolution }, { stage: 'execution', state: 'ran', note: execution }, { stage: 'verification', state: 'not-built', note: NOTE_VERIFICATION_NOT_HERE }] });
 const ASKED = 'legacy executor preserves current provider order and fallback; direct lane yielded: the binder says ask';
 
 // binderAsked
@@ -47,7 +48,7 @@ check(q('?', 'x') === null, 'Q11_only_marks');
 const t = trace(ASKED);
 const replaced = withStageNote(t, 'verification', 'real note') as { entries: { stage: string; state: string; note: string }[] };
 check(replaced.entries.find((e) => e.stage === 'verification')?.note === 'real note' && replaced.entries.find((e) => e.stage === 'verification')?.state === 'ran', 'S01_replaced');
-check(t.entries.find((e) => e.stage === 'verification')?.note === 'not built: verification arrives in B6', 'S02_original_untouched');
+check(t.entries.find((e) => e.stage === 'verification')?.note === NOTE_VERIFICATION_NOT_HERE, 'S02_original_untouched');
 const added = withStageNote(t, 'dialogue', 'x') as { entries: { stage: string }[] };
 check(added.entries.length === 4 && added.entries[3].stage === 'dialogue', 'S03_added_at_end');
 check(withStageNote('not a trace', 'dialogue', 'x') === 'not a trace', 'S04_non_trace_returned_as_is');
