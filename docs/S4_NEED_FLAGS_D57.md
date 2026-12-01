@@ -1,0 +1,6 @@
+# S4 need flags and adaptive checklist (D57, 2026-12-01)
+What it does, plainly: from TYPED facts about a turn (what the tool declares it can do, whether an input is missing, how many steps) it says which Protocol One stages the turn needs, then compares that with the stages the task record shows. A plain answer needs RECEIVED and REPORTED; a read-only tool adds UNDERSTOOD, ACTED, VERIFIED; a change adds PLANNED and CHECKED; a send, spend, delete or irreversible act, or several steps, adds FORESEEN; a missing input makes the turn a question back (no ACTED). No message text is read, no word lists.
+Where: src/brain/mind/task/needFlags.ts. Test: tests/needFlags.test.ts (208 checks, 6 mutants killed).
+Limit: nothing calls it yet; it advises and records only. Next: S5 (adapter A1 on the real dictionary).
+Collector: src/brain/appShadowFeeds.ts gathers real admission facts and builds the shadow feeds; switch SHADOW_FEEDS in orchestratorMode.ts ('off' stops it). Stand-in: default Charter, integrity marked true.
+Shadow finding: tools declaring file effects (converter) are judged ASK by the default Charter while the brain runs them unasked, so CORTEX declines them for approval. Recorded, not acted on.

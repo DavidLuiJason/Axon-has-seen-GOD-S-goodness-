@@ -1,7 +1,7 @@
 import { buildForesightAdvice, type ForesightInput, type ForesightItem } from '../src/brain/mind/cortex/adapters/cortexS8ForesightAdapter.ts';
 import { buildTaskGraph, type TaskGraphInput, type WorkItemProposal } from '../src/brain/mind/cortex/taskGraph.ts';
 import type { TraceEntry } from '../src/brain/mind/cortex/cortexTypes.ts';
-let checks=0; const assert=(v:unknown,l:string):asserts v=>{checks++;if(!v)throw new Error('FAIL '+l);};
+let checks=0; function assert(v:unknown,l:string):asserts v{checks++;if(!v)throw new Error('FAIL '+l);}
 const items=(...x:ForesightItem[]):ForesightInput=>({objectiveId:'obj',items:x});
 const it=(id:string,deps:string[]=[],rev:'REVERSIBLE'|'IRREVERSIBLE'|'NOT_APPLICABLE'='REVERSIBLE',state:ForesightItem['state']='NOT_STARTED'):ForesightItem=>({id,capabilityId:id,dependencies:deps,reversibility:rev,state});
 const trace=(id:string):TraceEntry=>({id,stage:'INPUT',code:'TASK_ITEM',sourceRef:id,evidence:'OBSERVED'});

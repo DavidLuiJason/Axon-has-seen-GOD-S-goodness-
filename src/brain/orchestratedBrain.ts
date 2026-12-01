@@ -20,6 +20,7 @@ import { createOrchestrator } from './mind/orchestrator/orchestrator';
 import type { TextStorage } from './mind/orchestrator/candidateStore';
 import type { Candidate } from './mind/reflect/reflect';
 import type { Orchestration, OrchestratorMode, ReplyLike } from './mind/orchestrator/orchestrator';
+import type { ShadowFeeds } from './mind/orchestrator/shadowFeeds';
 
 type Out = { reply: BrainReply; trace: Awaited<ReturnType<Mind['askWithTrace']>>['trace'] };
 type OrchestratorLike = {
@@ -40,6 +41,8 @@ export type OrchestratedOptions = {
   readonly keep?: number;
   /** JOB 8: where learned CANDIDATES and the prediction journal are kept between app runs (the phone's storage). Without it nothing is kept. Candidates are never trusted knowledge. */
   readonly storage?: TextStorage | null;
+  /** D57: optional typed feeds for the CORTEX tap (real objective, capability view, look-ahead). SHADOW: recorded only, never changes a reply. */
+  readonly shadowFeeds?: ShadowFeeds;
   /** Test hook: build the orchestrator yourself. */
   readonly create?: (brain: BrainLike) => OrchestratorLike;
 };
@@ -93,7 +96,7 @@ export function withOrchestrator(mind: Mind, options: OrchestratedOptions): Orch
   let orchestrator: OrchestratorLike | null = null;
   if (mode !== 'off') {
     try {
-      orchestrator = options.create ? options.create(counted) : (createOrchestrator(counted as never, { mode }) as unknown as OrchestratorLike);
+      orchestrator = options.create ? options.create(counted) : (createOrchestrator(counted as never, { mode, ...(options.shadowFeeds ? { shadowFeeds: options.shadowFeeds } : {}) }) as unknown as OrchestratorLike);
     } catch {
       orchestrator = null;
       tally.failures++;

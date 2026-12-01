@@ -13,3 +13,9 @@
 import type { OrchestratorMode } from './mind/orchestrator/orchestrator';
 
 export const ORCHESTRATOR_MODE: OrchestratorMode = 'on';
+
+/**
+ * D57: the ONE pinned switch for the SHADOW feeds (real objective, capability view, look-ahead into the CORTEX tap). 'on' only records more facts;
+ * no reply can change because of it. Set to 'off' to stop the feeds. Pinned by tests/appShadowFeeds.test.ts.
+ */
+export const SHADOW_FEEDS: 'on' | 'off' = 'on';

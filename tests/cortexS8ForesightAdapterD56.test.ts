@@ -4,7 +4,7 @@ import { buildTaskGraph, type WorkItemProposal } from '../src/brain/mind/cortex/
 import type { TraceEntry } from '../src/brain/mind/cortex/cortexTypes.ts';
 
 let checks = 0;
-const assert = (v: unknown, l: string): asserts v => { checks++; if (!v) throw new Error('FAIL ' + l); };
+function assert(v: unknown, l: string): asserts v { checks++; if (!v) throw new Error('FAIL ' + l); }
 const it = (id: string, deps: string[] = [], rev: ForesightItem['reversibility'] = 'REVERSIBLE', state: ForesightItem['state'] = 'NOT_STARTED'): ForesightItem => ({ id, capabilityId: id, dependencies: deps, reversibility: rev, state });
 const trace = (id: string): TraceEntry => ({ id, stage: 'INPUT', code: 'TASK_ITEM', sourceRef: id, evidence: 'OBSERVED' });
 const test = (id: string, target: string) => ({ id, targetRef: target, operator: 'EQUALS' as const, expected: true, trace: trace('s-' + id) });

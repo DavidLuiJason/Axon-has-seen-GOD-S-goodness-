@@ -1,6 +1,7 @@
 // JOB 8 (D926, rebuilt by D84): what reflection proposed to learn (CANDIDATES only) survives an app restart, storage trouble never touches chat, nothing becomes trusted,
 // and the owner's own words are not kept on the phone unless memory is allowed.
 import { withOrchestrator } from '../src/brain/orchestratedBrain';
+import { unpackText } from '../src/brain/mind/memory/packedText.ts';
 import type { TextStorage } from '../src/brain/mind/orchestrator/candidateStore';
 
 let n = 0;
@@ -74,19 +75,21 @@ const ask = (b: ReturnType<typeof build>, text: string) => b.ask({ text, place: 
   const r = await ask(b, MSG);
   check(r.source === 'orchestrator:verify' && b.learnedCandidates().length > 0, 'P11 without storage everything works and nothing is kept');
 }
-// D84: the owner's own words are not kept on the phone. A request nobody could answer (source foundation) makes a LESSON that quotes it; memory is not allowed in the real chat.
+// Owner decision 2026-11-26 (D0): lessons (they quote the owner's words) ARE kept on the phone by default, packed losslessly, never sent anywhere.
+// With memoryAllowed:false none are kept. Both rules are pinned here.
+const unanswered = { async askWithTrace(req: { text: string }) { return { reply: { content: 'I cannot do that yet.', source: 'foundation' }, trace: { utterance: { id: 'u', text: req.text, place: 'chat', at: 0 }, entries: [] } }; }, async ask() { return { content: 'I cannot do that yet.', source: 'foundation' }; } };
 {
-  const unanswered = { async askWithTrace(req: { text: string }) { return { reply: { content: 'I cannot do that yet.', source: 'foundation' }, trace: { utterance: { id: 'u', text: req.text, place: 'chat', at: 0 }, entries: [] } }; }, async ask() { return { content: '', source: 'x' }; }, sources: () => [], resetDialogue: () => {}, dialogueSnapshot: () => '' };
   const st = memory();
   const b = withOrchestrator(unanswered as never, { mode: 'on', storage: st });
   await ask(b, 'plan my private diary entry about Tuesday');
   const inMemory = b.learnedCandidates();
-  const saved = st.m.get('axon.brain.candidates') ?? '';
+  const savedRaw = st.m.get('axon.brain.candidates') ?? '';
+  const saved = unpackText(savedRaw) ?? savedRaw;
   check(inMemory.some((c) => c.kind === 'LESSON' && c.text.includes('private diary')), 'P12 setup: a LESSON quoting the owner\'s request exists in memory');
-  check(saved !== '' && !saved.includes('private diary') && !saved.includes('LESSON'), 'P13 the saved copy holds none of the owner\'s words and no LESSON');
+  check(savedRaw !== '' && savedRaw !== saved && saved.startsWith('{') && saved.includes('private diary'), 'P13 the saved copy is packed and, once unpacked, holds the LESSON (kept by owner decision 2026-11-26)');
   const b2 = withOrchestrator(unanswered as never, { mode: 'on', storage: st });
-  check(b2.learnedCandidates().every((c) => c.kind !== 'LESSON'), 'P14 after a restart no LESSON comes back (the owner\'s words were never kept)');
-  check(inMemory.some((c) => c.kind === 'TOOL_NOTE' || c.kind === 'LESSON') && JSON.parse(saved).items.length === inMemory.filter((c) => c.kind !== 'LESSON').length, 'P15 everything else is still saved');
+  check(b2.learnedCandidates().some((c) => c.kind === 'LESSON' && c.text.includes('private diary')), 'P14 after a restart the LESSON comes back');
+  check(JSON.parse(saved).items.length === inMemory.length, 'P15 everything is saved, nothing dropped');
 }
 console.log(`candidatePersistence: ${n} checks; ${f} failed`);
 if (f > 0) process.exitCode = 1;
