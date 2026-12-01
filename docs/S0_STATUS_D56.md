@@ -1,0 +1,23 @@
+# S0 STATUS RECONCILIATION (Director D56, 2026-12-01)
+Truth check of this zip ("main (10)_4") against the stale status docs. MEASURED = I ran it this round without node_modules (so engineTruth, capabilityTruth, orchestratorOnChat, orchestratorConnection stay NOT RUN: they need jszip).
+## What the stage list said versus what is true now
+| Stage | Said | Now |
+|---|---|---|
+| S0 | trace 14 flows, reconcile docs, add cortexTap test to test:kernel | DONE in this merge: `docs/FLOW_TRACE_D56.md` (the plan's 14 flows are not defined in any handed file; this is a measured trace of 14 real paths), this file, and 16 CORTEX/S1/S2/S3/S8 suites added to `test:kernel` (they were all missing: the earlier "kernel now runs those" note never reached this zip) |
+| S1 | Task Record + Protocol One skeleton | BUILT, ISOLATED-TESTED: `src/brain/mind/task/taskRecord.ts`, `protocolOne.ts`; 23 checks + 4 mutants caught. Records only, no caller. Storage retention is still an owner decision |
+| S2 | real objective into the tap | BUILT: `understanding/directiveUnderstanding.ts` and the optional `objective` field of the tap. For one tool clause it is field-for-field the objective the tap used to invent (24 combinations compared), so nothing changes until later stages add clauses |
+| S3 | capability view with injected sources, then real sources | real sources merged earlier (D56); NOW also reachable from the orchestrator through the optional `shadowFeeds` option. No production code passes it yet |
+| S8 first slice | foresight adapter | merged earlier (D56); now recorded by the tap as `foresight` when feeds are passed |
+## Stale items corrected
+1. `NOW.txt` and `docs/NEXT_STAGES_D56.md` said S1/S2/tap-call-site were next: they are now built (see the table).
+2. The brainGolden fixture in this zip still had the 12-item ability list although D56's S3 note says it was regenerated: it was not in this zip. Regenerated now, only the 4 ability-list replies (help, what can you do, What can you do?, what tools do you have?), field `content`; 79 messages, 242 field checks pass. Nothing else in the fixture changed (checked by diff).
+3. `tests/orchestrator.test.ts` F15 was a stale pin: since the owner decision of 2026-11-26 (memory allowed by default) lessons ARE saved and restored, but the test still expected them filtered out. Pin updated; 233 checks, 0 failed.
+4. `docs/CI_FAILURES_D84.md` items 3 and 4 (loan-calculator and split-bill registry, brainGolden) are now true in this zip; A (chat verbs), B (stale pinned counts: wireGenerated etc.) and C, D are unchanged and still NOT in this lane.
+5. `MERGE_TAG.txt` had no line for CG-1, CG-2 or S3 (its newest line was 2026-11-26): one line added covering them and this merge.
+## Findings that matter for the next stage
+1. FOUND BY THE SHADOW TEST: when the capability view lists the brain's own tool it marks every slot MISSING (the view cannot know what this turn filled), and CORTEX then DECLINEs a tool the brain just ran successfully. Fix in the tap (only the capability-view branch): the brain's own tool keeps the brain's slot state; alternatives stay MISSING (honest: unknown). Test: shadowFeeds. This is the first measured example of why the tap must be fed from facts the brain has and the view does not.
+2. With NO admission facts the view says UNKNOWN, the tool is UNAVAILABLE and CORTEX declines: recorded as a disagreement, reply unchanged (shadowFeeds test). So the app-level collector of admission facts must exist before shadow numbers mean anything. The collector (registry facts per tool: runner, schema, task entry, kernel action, chat action, lane guard, choices) exists only inside the tests; it needs the kernel engine and the capability registrations. `src/brain/mind/resolve/liveFacts.ts` already imports such modules, so no guard forbids it; I suggest app level next to `orchestratedBrain.ts` to keep the mind pieces pure (a design choice, not a rule).
+3. Flows 6, 11 and 12 have no orchestrator-level branch tests (see the flow trace).
+4. Still unconnected modules (task journals, budget modules, learning gate, knowledge shelf: no callers outside their own folders); the task record from S1 joins that list until S4 or S17 calls it.
+## Not proven
+The full repo `test:kernel` chain was not run (no node_modules; the chain also stops at the known red wireGenerated and liveBrainSplitBill). `tsc -p tsconfig.json`: one error on both the untouched zip and this one, "Cannot find type definition file for vite/client" (no node_modules); no error from any new file. Reading code is not runtime proof. Metadata is not security: the real Charter check still happens at execution.

@@ -16,6 +16,7 @@ import { buildSituation } from './situation.ts';
 import { NOT_CONVENED, needsCouncil, plainCouncilNote } from './councilGate.ts';
 import { makeStepGate } from './stepGate.ts';
 import { tapCortex } from './cortexTap.ts';
+import type { ShadowFeeds } from './shadowFeeds.ts';
 import { createThoughtLog, renderThought } from './thoughtNotes.ts';
 import { packText, unpackText } from '../memory/packedText.ts';
 import type { CortexTap } from './cortexTap.ts';
@@ -63,7 +64,7 @@ export type Orchestration = {
   readonly replyChanged: boolean;
   readonly problems: readonly string[];
 };
-export type OrchestratorOptions = { readonly mode?: OrchestratorMode; readonly memoryAllowed?: boolean; /** JOB 9: the door to outside AI services; without it nothing is connected. */ readonly outsideAi?: OutsideAi; /** JOB 5: the council's judge; tests replace it to prove a failing council never touches the answer. */ readonly judge?: typeof judgeProposal };
+export type OrchestratorOptions = { readonly mode?: OrchestratorMode; readonly memoryAllowed?: boolean; /** JOB 9: the door to outside AI services; without it nothing is connected. */ readonly outsideAi?: OutsideAi; /** JOB 5: the council's judge; tests replace it to prove a failing council never touches the answer. */ readonly judge?: typeof judgeProposal; /** Step 4 (D56): optional typed feeds for the SHADOW tap (real objective, capability view, look-ahead). Without it nothing changes; with it replies still never change. */ readonly shadowFeeds?: ShadowFeeds };
 type Out = { readonly reply: ReplyLike; readonly trace: unknown };
 
 const ASSUMPTION = 'an independent recheck of the quoted text agrees with the tool';
@@ -335,7 +336,10 @@ export function createOrchestrator<T extends ReplyLike>(brain: BrainLike<T>, opt
     // CX-A4 (D84): shadow tap. CORTEX decides from the same typed facts; the result is recorded, the reply is never touched.
     let cortex: CortexTap | undefined;
     if (mode !== 'off' && (checked || action === 'asked' || action === 'would-ask')) {
-      const t = tapCortex({ turnId: brainReply.taskId ?? 'turn-' + turn, toolId, missingText: !checked, recheck: verification ? verification.report.overall : 'NONE', judgment });
+      const tapTurnId = brainReply.taskId ?? 'turn-' + turn;
+      let feeds: ReturnType<ShadowFeeds> = {};
+      if (options.shadowFeeds !== undefined) { try { feeds = options.shadowFeeds({ turnId: tapTurnId, toolId, missingText: !checked }); } catch { feeds = {}; } }
+      const t = tapCortex({ turnId: tapTurnId, toolId, missingText: !checked, recheck: verification ? verification.report.overall : 'NONE', judgment, ...feeds });
       if (t.ok) { cortex = t.value; counts.cortexTapped++; if (t.value.agrees) counts.cortexAgree++; else counts.cortexDisagree++; }
       else { counts.cortexFailed++; problems.push('cortex tap refused: ' + t.error); }
     }

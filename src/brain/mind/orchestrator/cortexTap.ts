@@ -7,6 +7,7 @@ import type { CortexInput, TraceEntry, KnowledgeHit, CommitmentReference, Candid
 import { resolveRuleVotes, plainConflictNote, type RuleVote } from '../judgment/permissionTie.ts';
 import { signalsFromEvents, type CommitmentSignalEvent } from '../cortex/adapters/cortexA3CommitmentSignals.ts';
 import type { Judgment } from '../judgment/judge.ts';
+import type { ForesightAdvice } from '../cortex/adapters/cortexS8ForesightAdapter.ts';
 
 export type CortexTapInput = {
   readonly turnId: string;
@@ -26,6 +27,10 @@ export type CortexTapInput = {
   readonly ruleVotes?: readonly RuleVote[];
   /** Optional typed alternatives supplied by the capability view; still shadow-only. */
   readonly capabilityView?: { readonly candidates: readonly CandidateCapability[]; readonly permissions: readonly CapabilityPermission[] };
+  /** S2 (D56): the real objective (directiveUnderstanding.toObjectiveRef). Absent = the tap builds the one-clause objective itself, as before. */
+  readonly objective?: CortexInput['objective'];
+  /** S8 (D56): look-ahead advice from the foresight adapter, recorded only; shadow. */
+  readonly foresight?: ForesightAdvice;
 };
 export type CortexTap = {
   readonly kind: string;
@@ -38,6 +43,7 @@ export type CortexTap = {
   readonly ruleConflict?: string;
   readonly alternativesSeen?: number;
   readonly brainToolChosen?: boolean;
+  readonly foresight?: { readonly status: string; readonly codes: readonly string[]; readonly bestOrderLength: number; readonly foundationAgreement: string };
 };
 
 function trace(id: string, code: string): TraceEntry { return { id, stage: 'INPUT', code, sourceRef: id, evidence: 'OBSERVED' }; }
@@ -69,14 +75,17 @@ export function buildTapInput(input: CortexTapInput): unknown {
   const id = input.turnId;
   const target = 'result:' + (input.toolId || 'tool');
   const viewClauseId = input.capabilityView?.candidates[0]?.clauseRefs[0];
-  const clause = { id: viewClauseId || id + ':c1', targetRef: target, meaning: { id: id + ':m1', speechAct: 'REQUEST', conceptRefs: [], slots: [], successTest: { id: id + ':s1', targetRef: target, operator: 'EQUALS', expected: true, trace: trace(id + ':s1t', 'TOOL_RESULT_PRESENT') }, allowedSubgoalRefs: [], trace: trace(id + ':m1t', 'MEANING_FROM_BRAIN') }, trace: trace(id + ':c1t', 'CLAUSE_FROM_BRAIN') };
+  const providedClause = input.objective?.clauses[0];
+  const syntheticClause = { id: viewClauseId || id + ':c1', targetRef: target, meaning: { id: id + ':m1', speechAct: 'REQUEST', conceptRefs: [], slots: [], successTest: { id: id + ':s1', targetRef: target, operator: 'EQUALS', expected: true, trace: trace(id + ':s1t', 'TOOL_RESULT_PRESENT') }, allowedSubgoalRefs: [], trace: trace(id + ':m1t', 'MEANING_FROM_BRAIN') }, trace: trace(id + ':c1t', 'CLAUSE_FROM_BRAIN') };
+  const clause = providedClause ?? syntheticClause;
   const cap: CandidateCapability = { id: input.toolId || 'tool', clauseRefs: [clause.id], availability: 'AVAILABLE', preconditions: [], effects: [{ kind: 'EFFECT', ref: target, trace: trace(id + ':e1', 'TOOL_EFFECT') }], slots: input.missingText ? [{ id: 'text', required: true, state: 'MISSING', valueRef: null, trace: trace(id + ':sl1', 'TEXT_MISSING') }] : [], reversibility: 'REVERSIBLE', costClass: 'LOW', trace: trace(id + ':cap', 'TOOL_FROM_REGISTRY') };
-  const base = { objective: { originalRequestId: id, clauses: [clause], trace: trace(id + ':obj', 'OBJECTIVE_FROM_BRAIN') }, constraints: [], candidateCapabilities: [cap], knowledgeHits: [...(input.knowledgeHits ?? [])], commitments: signalsFromEvents(input.ownerEvents ?? [], { commitments: input.commitments ?? [] }).commitments,
+  const base = { objective: input.objective ?? { originalRequestId: id, clauses: [clause], trace: trace(id + ':obj', 'OBJECTIVE_FROM_BRAIN') }, constraints: [], candidateCapabilities: [cap], knowledgeHits: [...(input.knowledgeHits ?? [])], commitments: signalsFromEvents(input.ownerEvents ?? [], { commitments: input.commitments ?? [] }).commitments,
     permissions: [{ capabilityId: cap.id, state: permissionFor(input), trace: trace(id + ':perm', 'LIVE_TOOL_ADMITTED') }], availableFacts: [],
     budget: { stepLimit: 4, timeClass: 'QUICK', tokenLimit: 2000, deviceTier: 'MID', trace: trace(id + ':bud', 'DEFAULT_BUDGET') },
     pendingQuestion: input.missingText ? { id: id + ':q1', clauseId: clause.id, slotId: 'text', optionRefs: [], trace: trace(id + ':q1t', 'TEXT_QUESTION') } : null, trace: trace(id + ':in', 'TURN_INPUT') };
   if (input.capabilityView === undefined) return base;
-  const candidates = [...input.capabilityView.candidates];
+  // The view cannot know which slots THIS turn filled (it lists every slot as MISSING); only the brain knows. So for the brain's own tool the slot state is the brain's; alternatives keep MISSING (honest: unknown).
+  const candidates = input.capabilityView.candidates.map((candidate) => candidate.id === (input.toolId || 'tool') ? { ...candidate, slots: cap.slots } : candidate);
   const brainCapabilityId = cap.id;
   const brainIncluded = candidates.some((candidate) => candidate.id === brainCapabilityId);
   if (!brainIncluded) candidates.push(cap);
@@ -118,6 +127,6 @@ export function tapCortex(input: CortexTapInput): { readonly ok: true; readonly 
       ]).size,
       brainToolChosen: d.decision.kind === 'RUN' && d.decision.capabilityId === (input.toolId || 'tool'),
     };
-    return { ok: true, value: { kind, capabilityId, reasonCodes: Object.keys(d.reasonCodes), brainDid, agrees, ...(ruleConflict !== undefined ? { ruleConflict } : {}), ...capabilityFields } };
+    return { ok: true, value: { kind, capabilityId, reasonCodes: Object.keys(d.reasonCodes), brainDid, agrees, ...(ruleConflict !== undefined ? { ruleConflict } : {}), ...capabilityFields, ...(input.foresight === undefined ? {} : { foresight: { status: input.foresight.status, codes: [...input.foresight.codes], bestOrderLength: input.foresight.bestOrder.length, foundationAgreement: input.foresight.foundationAgreement } }) } };
   } catch (e) { return { ok: false, error: 'cortex tap failed: ' + (e instanceof Error ? e.message : 'unknown') }; }
 }
