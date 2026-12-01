@@ -1,0 +1,9 @@
+APPEND TO MERGE_TAG.txt (newest first, top):
+2026-12-01 | D321 BRAIN1 S3 FINISH + S5 + S7 [files: src/brain/syncSha256.ts, src/brain/appCharterFacts.ts, src/brain/appShadowFeeds.ts (real Charter read), src/brain/mind/cortex/adapters/cortexA1RealSources.ts, cortexA2RealRelations.ts, tests/cortexRealSourcesD321.test.ts 39, package.json (test:kernel +1), docs/BRAIN_FINISH_D321.md] | D321 CHECKED: new suite 39, 11 of 11 mutants killed, cortexTap 6, cortexAdaptersD84 58, appShadowFeeds 95, shadowFeeds 13, needFlags 208, ownerDecisionsD0 102, cortex12Facade 67, guards meaningNoPhrases, mindPipeline, valuesGuard, brainBoundary, directorNap pass | NOT RUN: full tsc, chained test:kernel, cloud build, phone | LIMIT: shadow only; S5 and S7 are fed by nothing until S6 supplies knowledge and category references
+
+APPEND TO INTAKE_LOG.md:
+2026-12-01 | D321 intake: roadmap v21.3, DIRECTOR_HANDOFF_D0_CG1.md (stale: CG-1, CG-2, S0-S4 already merged by D56 and D57) and zip "main (10) (6)" read. D96 plan file still absent; the stage list S0-S17 exists only in the handoff. Another account may merge in parallel: BRAIN1 touches only the files listed in docs/BRAIN_FINISH_D321.md.
+
+NOW.txt (replace ONLY after the owner confirms which merge went first): add to the NEXT field: "D321: S9, S10, S16, S14 L1; ChatGPT: S6".
+
+PROPOSED LINE for DIRECTOR_NAP.txt board (D321's own line; replace it): D321 (2026-12-01): OVERSEER, temporarily also THE BRAIN (Director stages S3 finish, S5, S7 done; next S9, S10, S16, S14 L1). Leaves AXON Code, Web, Games, Apps, screens, workflows and the roadmap alone. ~35% of the Director brain stages.

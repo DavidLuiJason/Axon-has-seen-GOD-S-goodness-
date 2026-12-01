@@ -1,0 +1,23 @@
+# BRAIN FINISH MAP (Director D321, 2026-12-01)
+Written for the owner and for any Director. Plain lines, no table (owner preference). Evidence words: BUILT, ISOLATED-TESTED, NOT RUN, OPEN. Base: zip "main (10) (6)" (tag D57).
+
+WHAT CHANGED SINCE THE D0 HANDOFF (it is out of date): CG-1 (protocol registry, capability view) and CG-2 (foresight adapter) came back and are merged; D56 built S0, S1, S2, the real sources of S3 and step 4 (shadow feeds); D57 built the collector and S4. So the handoff's stage table is behind by those stages. The D96 plan file itself was never in any zip; the stage list S0 to S17 lives only in the handoff.
+
+DONE BY D321 IN THIS MERGE (BRAIN1, shadow only, no reply changes)
+S3 finish: the collector now reads the owner's REAL stored Charter and its REAL integrity check (src/brain/appCharterFacts.ts, with a synchronous SHA-256 in src/brain/syncSha256.ts, because the app had none). Four outcomes: signed, built-in (nothing stored), untrusted (integrity false, so the view says NEVER for effects), no-storage (the old stand-in). ISOLATED-TESTED.
+S5: adapter A1 bound to real knowledge slots (src/brain/mind/cortex/adapters/cortexA1RealSources.ts). The English dictionary answers through A1 on the real dictionary files; a source counts as VERIFIED only when admitted (FL15). Notes and archives bind the same way when their slots exist: none is invented. ISOLATED-TESTED.
+S7: adapter A2 relation source from the dictionary's word links (cortexA2RealRelations.ts): bounded breadth-first preload, one closed table of nine link kinds, REPORTED unless admitted. ISOLATED-TESTED.
+Proof: tests/cortexRealSourcesD321.test.ts, 39 checks; 11 mutants, all killed (one survived at first, a test was added). Neighbour suites unchanged: cortexTap 6, cortexAdaptersD84 58, appShadowFeeds 95, shadowFeeds 13, needFlags 208, ownerDecisionsD0 102, cortex12Facade 67, guards meaningNoPhrases, mindPipeline, valuesGuard, brainBoundary, directorNap all pass.
+
+WHAT THESE THREE STAGES DO NOT DO YET (said plainly)
+S5 and S7 are built but nothing feeds them. A1 only looks anything up when a clause carries a KNOWLEDGE concept reference, and A2 only reasons when a clause carries a category reference; today's shadow objective is one tool clause that carries neither. FINDING pinned in the test: A2 uses the literal text RELATION_CATEGORY as its category node, so no real graph can reach it. Both wait for S6 (the meaning producer, ChatGPT). A1 is asynchronous while the tap is synchronous: wiring A1 into the tap needs a small prefetch step before the tap (a Director job after S6).
+
+WHAT IS LEFT FOR THE BRAIN, BY WHO
+Director (D321 now), next parts in this order, one part per turn: S9 council findings shape, verification record, fix cycle with a counter and a stop; S10 resource governor hook; S16 relabel the Mind pipeline placeholders; S14 Level 1 composed recipes; the tap prefetch for A1 once S6 exists; then notes and archive sources for A1.
+Director with the owner: S11 chat event layer design (owner approves the design first); S17 shadow measurement, independent review, staged activation (ask-versus-run first); the owner decisions waiting in NOW.txt.
+ChatGPT (after the Director's parts): S6 meaning producer; S8 rest (plan in slots, look-ahead before building); S12 information-event learning; S13 testing in isolation; S14 Level 2 proposals; S11 screens after the design; S15 outside-AI sender is a decision first.
+Still open from the plan and in no stage: general reasoning for unfamiliar problems, multimodal input, the trust model, the Library, safe isolation for experiments on a phone (unsolved), real-device resource measurements, task journals, budget modules, learning gate and knowledge shelf have no callers. The brain counts as done only when the plan's 20 behavioural finish proofs are shown on the owner's phone, not when files exist.
+
+NOT RUN: full tsc (the sandbox has no node_modules; the five new or changed src files are clean under tsc --strict here, the cloud runs TypeScript 7), the chained test:kernel, the cloud build, the phone. Metadata is not security: the real Charter check still happens when a tool runs.
+
+PARALLEL ACCOUNTS: this merge adds NEW files and changes only appShadowFeeds.ts (a 4-line change in createAppShadowFeeds) and one line of test:kernel in package.json. It does not touch NOW.txt, MERGE_TAG.txt, JOB_BOARD.md, DIRECTOR_NAP.txt, workflows, the roadmap or any screen: its lines are in TAG_LINES_D321_BRAIN1.txt for the owner to append. If another zip changed appShadowFeeds.ts or the test:kernel line first, merge by hand: keep their change and add mine (the three lines named above).
