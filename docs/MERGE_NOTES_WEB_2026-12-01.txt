@@ -1,0 +1,5 @@
+MERGE: AXON-WEB-RECOVERY (AXON Web Director, Claude account; number not yet given by the owner). 2026-12-01.
+Files: 6 new files under docs/ (report, Web plan, 3 workflow texts kept as .yml.txt, this note). Nothing changed, nothing deleted, no shared file touched.
+Owner decisions recorded 2026-12-01: embedded browser yes; camera, microphone, location asked per site yes; AXON uses its own private tab and may drive the visible tab when asked; stealth is NOT built yet (leave for later).
+Not carried over by the owner's repo move and still missing: AXON_WEB_D204_ROUND12.zip (never merged anywhere). Owner: please upload it.
+NOW.txt, MERGE_TAG.txt and the NAP line come as whole drop-in files after the owner uploads the current copies.
