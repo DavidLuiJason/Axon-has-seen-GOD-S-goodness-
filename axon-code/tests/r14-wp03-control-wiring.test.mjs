@@ -249,19 +249,22 @@ test('WP3 real CodeMirror 6 editor is mounted in the actual workbench DOM', asyn
   h.dispose();
 });
 
-test('WP3 NEGATIVE: import skips traversal, binary content and oversize files', async () => {
+test('WP3 NEGATIVE: import refuses traversal and over-limit files and never opens binary as text', async () => {
   const h = await boot(); const d = h.window.document;
   await createProject(h, 'Import Safety'); const project = await h.project();
   const traversal = new NodeFile(['bad'], 'escape.txt'); Object.defineProperty(traversal, 'webkitRelativePath', { value: '../escape.txt' });
   const binary = new NodeFile(['\u0000binary'], 'binary.dat');
   const oversized = new NodeFile(['x'.repeat(2 * 1024 * 1024 + 1)], 'large.txt');
   const good = new NodeFile(['valid'], 'good.txt');
-  h.openFileInput('fileInput', [traversal, binary, oversized, good]);
+  const huge = new NodeFile([new Uint8Array(16 * 1024 * 1024 + 1)], 'huge.bin');
+  h.openFileInput('fileInput', [traversal, binary, oversized, huge, good]);
   await until(async () => (await h.store('files', [project.id, 'good.txt']))?.content === 'valid', 'valid import was not saved');
   assert.equal(await h.store('files', [project.id, 'escape.txt']), null);
-  assert.equal(await h.store('files', [project.id, 'binary.dat']), null);
-  assert.equal(await h.store('files', [project.id, 'large.txt']), null);
-  assert.match(d.getElementById('outputText').textContent, /3 unsafe, binary-like or over-limit/);
+  assert.equal(await h.store('files', [project.id, 'huge.bin']), null);
+  // Binary and over-editor-size files are kept as raw bytes, never as editable text.
+  assert.deepEqual([...(await h.store('files', [project.id, 'binary.dat'])).bytes], [...new TextEncoder().encode('\u0000binary')]);
+  assert.equal((await h.store('files', [project.id, 'large.txt'])).content, '');
+  assert.match(d.getElementById('outputText').textContent, /NOT imported:[\s\S]*unsafe name/);
   h.dispose();
 });
 

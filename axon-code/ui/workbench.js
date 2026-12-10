@@ -2,6 +2,8 @@ import {planFileOperation} from '../dist/workbench/fileOperations.js';
 import {BrowserOpaqueWorkerProvider} from '../dist/runtime/browserOpaqueWorkerProvider.js';
 import {BrowserJobService} from './browserJobs.js';
 import {RunDispatcher} from './runDispatcher.js';
+import {classify, fileBytes, unzip, imageDataUrl, searchFiles, MAX_FILE_BYTES} from './projectIO.js';
+import * as runner from './runnerHost.js';
 const DB_NAME = 'axon-code-direct-workbench';
 const DB_VERSION = 1;
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
@@ -116,7 +118,7 @@ async function readFile(projectId, path) {
   const transaction = db.transaction('files', 'readonly');
   return (await requestResult(transaction.objectStore('files').get([projectId, path]))) ?? null;
 }
-async function writeFile(path, content, expectedRevision) {
+async function writeFile(path, content, expectedRevision, bytes) {
   if (!activeProject) throw new Error('Create or open a project first.');
   const canonical = safePath(path);
   if (!canonical) throw new Error('File path is unsafe or non-portable.');
@@ -134,7 +136,7 @@ async function writeFile(path, content, expectedRevision) {
         reject(error);
         return;
       }
-      const record = { projectId, path: canonical, content, sizeBytes: new TextEncoder().encode(content).byteLength, updatedAt: Date.now(), revision: (previous?.revision ?? 0) + 1, deleted: false };
+      const record = { projectId, path: canonical, content, ...(bytes ? { bytes } : {}), sizeBytes: bytes ? bytes.byteLength : new TextEncoder().encode(content).byteLength, updatedAt: Date.now(), revision: (previous?.revision ?? 0) + 1, deleted: false };
       store.put(record);
       resolve(record);
     };
@@ -205,6 +207,7 @@ async function openFile(path) {
   if (!activeProject) return;
   const file = await readFile(activeProject.id, path);
   if (!file || file.deleted) { toast('File no longer exists.'); return; }
+  if (file.bytes) { toast(`${path} is not a text file. It is kept unchanged and included in exports.`); return; }
   if (!buffers.has(path)) buffers.set(path, { content: file.content, savedContent: file.content, dirty: false, revision: file.revision });
   if (!openTabs.includes(path)) openTabs.push(path);
   activePath = path;
@@ -244,7 +247,7 @@ function closeTab(path) {
 function updateButtons() {
   const hasProject = Boolean(activeProject); const hasFile = Boolean(activePath);
   $('newFileButton').disabled = !hasProject; $('saveButton').disabled = !hasFile; $('saveAllButton').disabled = !hasProject;
-  $('deleteButton').disabled = !hasFile; $('runButton').disabled = !hasFile || Boolean(activeRun); $('renameButton').disabled = !hasFile; $('moveButton').disabled = !hasFile; $('undoDeleteButton').disabled = !deletedFile; $('previewButton').disabled = !hasProject; $('exportButton').disabled = !hasProject;
+  $('deleteButton').disabled = !hasFile; $('runButton').disabled = !hasFile || Boolean(activeRun); $('renameButton').disabled = !hasFile; $('moveButton').disabled = !hasFile; $('undoDeleteButton').disabled = !deletedFile; $('previewButton').disabled = !hasProject; $('testButton').disabled = !hasProject || Boolean(activeRun); $('exportButton').disabled = !hasProject;
   for (const id of ['clearEditorButton','selectAllButton','copyButton','cutButton','pasteButton','downloadButton','shareButton']) $(id).disabled = !hasFile;
 }
 function updateLanguage(path) {
@@ -362,18 +365,47 @@ async function shareProject() {
   await navigator.share({title:`AXON Code: ${activeProject.name}`, files:[file]});
 }
 async function importFiles(fileList) {
-  if (!activeProject) throw new Error('Create or open a project first.');
-  let added = 0, skipped = 0;
-  for (const file of fileList) {
-    const rawPath = file.webkitRelativePath || file.name;
-    const canonical = safePath(rawPath);
-    if (!canonical || file.size > MAX_TEXT_FILE_BYTES) { skipped += 1; continue; }
-    const content = await file.text();
-    if (content.includes('\u0000')) { skipped += 1; continue; }
-    await writeFile(canonical, content); added += 1;
+  const list = [...fileList];
+  if (!activeProject) await createProject(list[0]?.name.replace(/\.[^.]+$/, '') || 'Imported project');
+  const incoming = []; const skipped = [];
+  for (const file of list) {
+    if (/\.zip$/i.test(file.name)) { incoming.push(...await unzip(await file.arrayBuffer())); continue; }
+    if (file.size > MAX_FILE_BYTES) { skipped.push(`${file.name} (over 16 MB)`); continue; }
+    incoming.push({path: file.webkitRelativePath || file.name, bytes: new Uint8Array(await file.arrayBuffer())});
   }
-  await renderExplorer(); updateOutput(`Import complete: ${added} text file(s) added; ${skipped} unsafe, binary-like or over-limit file(s) skipped.`);
+  const existing = new Set((await listFiles()).map((file) => file.path));
+  const clashes = incoming.filter((item) => existing.has(item.path)).map((item) => item.path);
+  // The starter README is not the owner's work, so an imported README replaces it silently.
+  const starter = (await readFile(activeProject.id, 'README.md'))?.revision === 1;
+  const asked = clashes.filter((path) => !(starter && path === 'README.md'));
+  if (asked.length && !confirm(`Replace ${asked.length} existing file(s)?\n${asked.slice(0, 8).join('\n')}`)) return;
+  let added = 0, binary = 0;
+  for (const item of incoming) {
+    const path = safePath(item.path);
+    if (!path) { skipped.push(`${item.path} (unsafe name)`); continue; }
+    const kind = classify(item.bytes);
+    await writeFile(path, kind.content, undefined, kind.bytes);
+    buffers.delete(path); openTabs = openTabs.filter((open) => open !== path); if (activePath === path) activePath = null;
+    added += 1; if (kind.bytes) binary += 1;
+  }
+  if (!activePath) { setEditorValue(''); $('editor').disabled = true; }
+  renderTabs(); await renderExplorer(); updateButtons();
+  updateOutput(`Import complete: ${added} file(s) added, ${binary} of them not text (kept unchanged).${skipped.length ? `\nNOT imported:\n${skipped.join('\n')}` : ''}`);
   toast(`Imported ${added} file(s)`);
+}
+async function searchProject() {
+  if (!activeProject) throw new Error('Open a project first.');
+  const files = await listFiles();
+  for (const file of files) { const buffer = buffers.get(file.path); if (buffer) file.content = buffer.content; }
+  const hits = searchFiles(files, $('searchInput').value);
+  const target = $('searchResults'); target.replaceChildren();
+  if (!hits.length) { target.textContent = 'No matches.'; return; }
+  for (const hit of hits) {
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'palette-command';
+    button.textContent = `${hit.path}:${hit.line}  ${hit.text}`;
+    button.addEventListener('click', () => void openFile(hit.path).then(() => codeEditor.gotoLine(hit.line)));
+    target.append(button);
+  }
 }
 function crc32(bytes) {
   let crc = -1;
@@ -384,7 +416,7 @@ function makeStoredZip(files) {
   const enc = new TextEncoder(); const locals = []; const centrals = []; let offset = 0;
   const u16 = (view, at, value) => view.setUint16(at, value, true); const u32 = (view, at, value) => view.setUint32(at, value, true);
   for (const file of files) {
-    const name = enc.encode(file.path); const data = enc.encode(file.content); const crc = crc32(data);
+    const name = enc.encode(file.path); const data = fileBytes(file); const crc = crc32(data);
     const local = new Uint8Array(30 + name.length + data.length); const lv = new DataView(local.buffer);
     u32(lv,0,0x04034b50); u16(lv,4,20); u16(lv,6,0x0800); u16(lv,8,0); u32(lv,14,crc); u32(lv,18,data.length); u32(lv,22,data.length); u16(lv,26,name.length); u16(lv,28,0); local.set(name,30); local.set(data,30+name.length); locals.push(local);
     const central = new Uint8Array(46 + name.length); const cv = new DataView(central.buffer);
@@ -402,8 +434,8 @@ async function exportProject(format) {
   if (sensitive.length && !confirm(`Sensitive-looking files are included:\n${sensitive.map((file) => file.path).join('\n')}\nContinue with export?`)) return;
   let blob, filename;
   if (format === 'zip') { blob = makeStoredZip(files); filename = `${activeProject.name.replace(/[^a-z0-9_-]+/gi,'-')}.zip`; }
-  else if (format === 'json') { blob = new Blob([JSON.stringify({schema:'axon-direct-export/v1',project:activeProject,files:files.map(({path,content})=>({path,content}))},null,2)],{type:'application/json'}); filename = `${activeProject.name}.json`; }
-  else { const body = files.map((file) => `===== ${file.path} =====\n${file.content}`).join('\n\n'); blob = new Blob([format === 'md' ? `# ${activeProject.name}\n\n${body}` : body],{type:format==='md'?'text/markdown':'text/plain'}); filename = `${activeProject.name}.${format}`; }
+  else if (format === 'json') { blob = new Blob([JSON.stringify({schema:'axon-direct-export/v1',project:activeProject,files:files.map((file)=>file.bytes?{path:file.path,omitted:'not a text file; use ZIP export'}:{path:file.path,content:file.content})},null,2)],{type:'application/json'}); filename = `${activeProject.name}.json`; }
+  else { const body = files.map((file) => `===== ${file.path} =====\n${file.bytes ? '[not a text file; use ZIP export]' : file.content}`).join('\n\n'); blob = new Blob([format === 'md' ? `# ${activeProject.name}\n\n${body}` : body],{type:format==='md'?'text/markdown':'text/plain'}); filename = `${activeProject.name}.${format}`; }
   const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href=url; anchor.download=filename; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   updateOutput(`Exported ${files.length} file(s) as ${filename}. Review the exported contents before sharing.`); toast('Export started');
 }
@@ -427,7 +459,11 @@ async function previewProject() {
   html = html.replace(/<script\b([^>]*?)src=["']([^"']+)["']([^>]*)><\/script>/gi, (_whole, before, src, after) => {
     const js = resolveAsset(src); return js === null ? '<!-- blocked external or missing script -->' : `<script>${js.replace(/<\/script/gi,'<\\/script')}<\/script>`;
   });
-  html = html.replace(/<script\b(?![^>]*\bsrc=)/gi, '<script');
+  html = html.replace(/(<img\b[^>]*?\bsrc=)(["'])([^"']+)\2/gi, (whole, before, quote, src) => {
+    if (/^(?:[a-z]+:|\/|#)/i.test(src)) return whole;
+    const path = safePath(`${base}${src.replace(/^\.\//, '')}`); const file = path && files.find((item) => item.path === path);
+    const url = file && imageDataUrl(file); return url ? `${before}${quote}${url}${quote}` : whole;
+  });
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">`;
   const bridge = `<script>addEventListener('error',function(e){parent.postMessage({__axonPreviewError:true,message:String(e.message||'Preview error'),source:String(e.filename||''),line:e.lineno||0,column:e.colno||0},'*')});addEventListener('unhandledrejection',function(e){parent.postMessage({__axonPreviewError:true,message:String(e.reason&&e.reason.message||e.reason||'Unhandled rejection')},'*')});<\/script>`;
   html = html.replace(/<head\b[^>]*>/i, (match) => `${match}${csp}${bridge}`);
@@ -469,7 +505,7 @@ async function loadCapabilities() {
 }
 function allCommands() {
   return [
-    ['New project', () => $('newProjectButton').click()], ['Open / import files', () => $('openProjectButton').click()], ['Create file', () => $('newFileButton').click()],
+    ['New project', () => $('newProjectButton').click()], ['Run tests', () => runBrowserJavaScript('test')], ['Search in all files', () => $('searchInput').focus()], ['Open / import files', () => $('openProjectButton').click()], ['Create file', () => $('newFileButton').click()],
     ['Save current file', () => saveActive()], ['Save all open files', () => saveAll()], ['Rename active file', () => relocateActive('rename')], ['Move active file', () => relocateActive('move')], ['Clear editor', () => codeEditor.clear()], ['Select all source text', () => codeEditor.selectAll()], ['Copy source text', () => copySelection()], ['Cut source text', () => cutSelection()], ['Paste clipboard', () => pasteClipboard()], ['Download active file', () => downloadActive()], ['Share project', () => shareProject()], ['Run JavaScript', () => runBrowserJavaScript()], ['Stop JavaScript run', () => stopBrowserRun()], ['Preview web project', () => previewProject()], ['Export project', () => $('exportButton').click()],
     ['Show output panel', () => switchPanel('output')], ['Show problems panel', () => switchPanel('problems')], ['Show preview panel', () => switchPanel('preview')],
     ['Show resources panel', () => switchPanel('resources')], ['Show terminal status', () => switchPanel('terminal')], ['Show capability registry', () => { switchPanel('capabilities'); return loadCapabilities(); }], ['Show browser jobs', () => { switchPanel('jobs'); return renderJobs(); }]
@@ -487,27 +523,47 @@ async function stopBrowserRun(reason = 'Stopped by user.') {
   activeRun = null;
   clearTimeout(run.timer);
   try { run.worker.terminate(); } catch {}
+  $('stopButton').disabled = true;
+  $('runStatus').textContent = reason; // shown at once; the job record is updated afterwards
   if (browserJobs && run.jobId) { try { if (runDispatcher) await runDispatcher.cancel(run.jobId); else await browserJobs.cancel(run.jobId); await renderJobs(); } catch {} }
   $('stopButton').disabled = true;
   $('runButton').disabled = !activePath;
   $('runStatus').textContent = reason;
   updateOutput(`\n${reason}`, true);
 }
-async function runBrowserJavaScript() {
-  if (!activeProject || !activePath) throw new Error('Open a JavaScript file first.');
-  const extension = activePath.slice(activePath.lastIndexOf('.')).toLowerCase();
-  if (!['.js', '.mjs', '.cjs'].includes(extension)) throw new Error('The browser Run button currently supports JavaScript (.js, .mjs, .cjs) only.');
-  const source = buffers.get(activePath)?.content;
-  if (typeof source !== 'string') throw new Error('The active source buffer is unavailable.');
-  if (new TextEncoder().encode(source).byteLength > 1024 * 1024) throw new Error('Source exceeds the 1 MiB browser execution limit.');
+async function projectSources() {
+  return new Map((await listFiles()).filter((file) => !file.bytes).map((file) => [file.path, file.content]));
+}
+function showProblems(problems) {
+  const text = problems.map((p) => `${p.file ? `${p.file}:${p.line} ` : ''}${p.message}`).join('\n');
+  $('problemsText').textContent = text; $('runStatus').textContent = 'Not run: fix the problem first.'; updateOutput(text); switchPanel('problems');
+}
+async function runBrowserJavaScript(mode = 'run') {
+  if (!activeProject || (mode === 'run' && !activePath)) throw new Error('Open a code file first.');
+  if (mode === 'run' && !runner.isRunnableFile(activePath)) throw new Error('Run supports JavaScript and TypeScript files.');
+  // Replace any earlier "Completed" status at once so it cannot be read as this run's result.
+  $('runStatus').textContent = 'Preparing…';
   // CX7-S3: a runaway worker can crash the page on a small phone, so every unsaved file is written to the project store BEFORE the run starts.
   try { await saveAll(); } catch (error) { throw new Error(`Run cancelled: your files could not be saved first (${error?.message ?? error}).`); }
+  const files = await projectSources();
+  const entries = mode === 'test' ? [...files.keys()].filter(runner.isTestFile) : [activePath];
+  let source = mode === 'run' ? files.get(activePath) : '';
+  let linked = null;
+  if (mode === 'test' || runner.needsLinking(activePath, source)) {
+    linked = await runner.link(files, entries, mode);
+    if (!linked.ok) { showProblems(linked.problems); return; }
+    source = linked.script;
+  }
+  if (new TextEncoder().encode(source).byteLength > 1024 * 1024) throw new Error('Source exceeds the 1 MiB browser execution limit.');
+  switchPanel('output');
   if (!browserWorkerProvider) {
     browserWorkerProvider = new BrowserOpaqueWorkerProvider(document);
     await browserWorkerProvider.initialize();
   }
   if (activeRun) await stopBrowserRun('Previous run terminated before starting a new run.');
-  const runPath = activePath;
+  const runPath = mode === 'test' ? `tests (${entries.length} file${entries.length === 1 ? '' : 's'})` : activePath;
+  const timeLimit = mode === 'test' ? 20000 : 5000;
+  const captured = [];
   const startRun = async (job) => {
   let worker;
   try { worker = browserWorkerProvider.createWorker(); }
@@ -537,17 +593,24 @@ async function runBrowserJavaScript() {
     if (!message || typeof message.type !== 'string') return;
     if (message.type === 'stdout' || message.type === 'stderr') {
       const text = String(message.text ?? '');
+      if (linked && message.type === 'stdout' && runner.isReportLine(text)) { captured.push(text); return; }
       const bytes = new TextEncoder().encode(text).byteLength;
       run.outputBytes += bytes;
       if (run.outputBytes > 256 * 1024) { finish('Output limit exceeded; worker terminated.'); return; }
       updateOutput(`${message.type === 'stderr' ? 'stderr: ' : ''}${text}`, true);
-    } else if (message.type === 'completed') finish(`Completed (exit ${message.exitCode ?? 0}).`);
-    else if (message.type === 'failed') finish(`Failed${message.line ? ` at line ${message.line}` : ''}: ${message.text ?? 'Worker error'}`);
+    } else if (message.type === 'completed') {
+      if (mode !== 'test') return finish(`Completed (exit ${message.exitCode ?? 0}).`);
+      const report = runner.readTestReport(captured.join('\n'), linked.nonce);
+      if (!report) finish('Failed: the tests did not report a result, so nothing is proven.');
+      else if (report.failed || !report.passed) finish(`Failed: ${report.failed} test(s) failed, ${report.passed} passed.`);
+      else finish(`Completed: all ${report.passed} test(s) passed.`);
+    }
+    else if (message.type === 'failed') finish(`Failed${message.line && !linked ? ` at line ${message.line}` : ''}: ${message.text ?? 'Worker error'}`);
     else if (message.type === 'blocked') finish(`Blocked: ${message.text ?? 'Worker policy limit reached.'}`);
   });
   worker.addEventListener('error', (event) => finish(`Worker error: ${event.message ?? 'Unknown error'}`));
-  run.timer = setTimeout(() => finish('Time limit exceeded (5 seconds); worker terminated.'), 5000);
-  worker.postMessage({ type: 'axon-execute', source, sourceUrl: `axon-user://${encodeURIComponent(runPath)}`, outputLimitBytes: 256 * 1024, stdin: $('stdinInput').value.split('\n').slice(0, 128) });
+  run.timer = setTimeout(() => finish(`Time limit exceeded (${timeLimit / 1000} seconds); worker terminated.`), timeLimit);
+  worker.postMessage({ type: 'axon-execute', source, sourceUrl: `axon-user://${encodeURIComponent(activePath ?? 'tests')}`, outputLimitBytes: 256 * 1024, stdin: $('stdinInput').value.split('\n').slice(0, 128) });
   };
   if (browserJobs && runDispatcher) {
     const job = await runDispatcher.submit({ owner: activeProject.id, origin: 'user', kind: 'javascript', start: startRun });
@@ -611,7 +674,7 @@ $('newProjectButton').addEventListener('click', () => $('projectDialog').showMod
 $('createProjectConfirm').addEventListener('click', (event) => { event.preventDefault(); $('projectDialog').close(); void createProject($('projectNameInput').value).then(()=>toast('Project created')).catch((error)=>toast(error.message)); });
 $('openProjectButton').addEventListener('click', async () => {
   const projects=await listProjects(); if (projects.length) { const choice=prompt(`Enter a project number to open, or leave blank to import files:\n${projects.map((project,index)=>`${index+1}. ${project.name}`).join('\n')}`); if (choice?.trim()) { const index=Number(choice)-1; if (projects[index]) return openProject(projects[index].id); } }
-  if (!activeProject) { $('importProjectInput').click(); return; } $('fileInput').click();
+  $('fileInput').click();
 });
 $('importProjectInput').addEventListener('change', async (event) => {
   const files=[...event.target.files]; if (!files.length) return; const defaultName=files[0].webkitRelativePath?.split('/')[0] || files[0].name.replace(/\.[^.]+$/,'');
@@ -635,6 +698,9 @@ $('shareButton').addEventListener('click',()=>void shareProject().catch(error=>t
 $('deleteButton').addEventListener('click',()=>void deleteActive().catch((error)=>toast(error.message)));
 $('undoDeleteButton').addEventListener('click',()=>void undoDelete().catch((error)=>toast(error.message)));
 $('refreshButton').addEventListener('click',()=>void renderExplorer());
+$('testButton').addEventListener('click',()=>void runBrowserJavaScript('test').catch((error)=>{ $('runStatus').textContent = error.message; updateOutput(error.message); }));
+$('searchButton').addEventListener('click',()=>void searchProject().catch((error)=>toast(error.message)));
+$('searchInput').addEventListener('keydown',(event)=>{ if (event.key === 'Enter') void searchProject().catch((error)=>toast(error.message)); });
 $('runButton').addEventListener('click',()=>void runBrowserJavaScript().catch((error)=>{ $('runStatus').textContent = error.message; updateOutput(error.message); }));
 $('stopButton').addEventListener('click',()=>void stopBrowserRun());
 $('previewButton').addEventListener('click',()=>void previewProject().catch((error)=>{switchPanel('problems');$('problemsText').textContent=error.message;}));

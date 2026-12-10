@@ -44,7 +44,7 @@ try:
         print("PASS infinite loop stopped")
         set_source("for(let i=0;i<300000;i++) console.log('x'.repeat(1000));")
         run_and_wait()
-        assert "Output limit exceeded" in page.locator("#outputText").inner_text()
+        assert "output limit exceeded" in page.locator("#outputText").inner_text().lower()  # the worker or the page may report it
         print("PASS huge output capped")
         set_source("try { await fetch('https://example.com'); console.log('NETWORK_ALLOWED'); } catch (e) { console.log('NETWORK_BLOCKED'); }")
         run_and_wait()

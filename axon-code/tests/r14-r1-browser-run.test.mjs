@@ -32,8 +32,8 @@ test('R1 worker protocol bounds source, output and execution time and accepts bo
 });
 
 test('R1 NEGATIVE: unsupported file types are refused instead of executed', () => {
-  assert.match(workbench, /supports JavaScript \(\.js, \.mjs, \.cjs\) only/);
-  assert.match(workbench, /if \(!\['\.js', '\.mjs', '\.cjs'\]\.includes\(extension\)\) throw/);
+  assert.match(workbench, /Run supports JavaScript and TypeScript files\./);
+  assert.match(workbench, /!runner\.isRunnableFile\(activePath\)\) throw/);
 });
 
 test('R1 NEGATIVE: worker termination and no-network policy remain mandatory', () => {

@@ -114,7 +114,7 @@ test('CX7-S4 MUTANT: a dispatcher that forgets to start promoted jobs is caught 
 
 test('CX7-S3 the Run path saves every file before it creates a worker, and refuses to run if saving fails', async () => {
   const wb = await readFile(new URL('../ui/workbench.js', import.meta.url), 'utf8');
-  const run = wb.slice(wb.indexOf('async function runBrowserJavaScript()'), wb.indexOf('async function renderJobs()'));
+  const run = wb.slice(wb.indexOf('async function runBrowserJavaScript('), wb.indexOf('async function renderJobs()'));
   const saveAt = run.indexOf('await saveAll()');
   const workerAt = run.indexOf('createWorker()');
   assert.ok(saveAt > 0 && workerAt > saveAt, 'saveAll comes before createWorker');

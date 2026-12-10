@@ -1887,6 +1887,114 @@
           "reason": "This capability is not implemented."
         }
       }
+    },
+    {
+      "id": "testButton",
+      "command": "run all test files",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "searchInput",
+      "command": "type a search term",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "searchButton",
+      "command": "search all files",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "searchResults",
+      "command": "tap a result to open that line",
+      "capabilityId": "axon-code-brain-gateway-job-lifecycle-core",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
     }
   ],
   "commands": [

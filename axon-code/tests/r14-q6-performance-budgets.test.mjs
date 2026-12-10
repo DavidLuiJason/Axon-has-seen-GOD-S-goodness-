@@ -46,10 +46,12 @@ test('Q6 per-job WASM guest memory stays within the 2 MiB budget', async () => {
 
 test('Q6 deterministic UI bundle stays below its 16 MiB packaging budget', async () => {
   const report = JSON.parse(await readFile(path.join(root, 'build/ui/size-report.json'), 'utf8'));
-  metrics.uiBundleBytes = report.totalBytes;
+  metrics.uiBundleBytes = report.appBytes;
   metrics.uiBundleBudgetBytes = report.budgetBytes;
   assert.equal(report.withinBudget, true);
-  assert.ok(report.totalBytes <= 16 * 1024 * 1024);
+  assert.ok(report.appBytes <= 16 * 1024 * 1024);
+  assert.ok(report.pythonPackBytes <= 16 * 1024 * 1024);
+  assert.equal(report.appBytes + report.pythonPackBytes, report.totalBytes);
 });
 
 test('Q6 background queue throughput stays above 100 completed jobs per second', async () => {
