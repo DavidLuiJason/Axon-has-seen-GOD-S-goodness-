@@ -1995,6 +1995,330 @@
           "reason": "This capability is not implemented."
         }
       }
+    },
+    {
+      "id": "checkButton",
+      "command": "check the open file",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "changesPanel",
+      "command": "restore points and written code",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "templateSelect",
+      "command": "choose a template",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "templateFields",
+      "command": "template values",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "writeCodeButton",
+      "command": "write code on a copy and test it",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "reviewActions",
+      "command": "accept or reject tested code",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "acceptButton",
+      "command": "apply tested code",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "rejectButton",
+      "command": "discard written code",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "changesList",
+      "command": "line differences and verdict",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "pointName",
+      "command": "name a restore point",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "pointButton",
+      "command": "save a restore point",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "pointsList",
+      "command": "restore points: compare or return",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
     }
   ],
   "commands": [

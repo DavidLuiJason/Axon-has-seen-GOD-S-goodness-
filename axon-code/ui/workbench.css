@@ -9,3 +9,8 @@
 #editor[hidden] { display: none !important; }
 .terminal-host { height: min(42vh, 360px); min-height: 180px; width: 100%; overflow: hidden; background: #0b1117; }
 .terminal-host .xterm { height: 100%; padding: 8px; }
+
+#changesList pre{overflow-x:auto;white-space:pre}
+#changesList .line-added{background:rgba(46,160,67,.25)}
+#changesList .line-removed{background:rgba(248,81,73,.25)}
+#templateFields label,#changesPanel label{display:block;margin:6px 0}

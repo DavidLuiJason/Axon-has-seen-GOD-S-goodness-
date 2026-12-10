@@ -4,6 +4,7 @@ import {BrowserJobService} from './browserJobs.js';
 import {RunDispatcher} from './runDispatcher.js';
 import {classify, fileBytes, unzip, imageDataUrl, searchFiles, MAX_FILE_BYTES} from './projectIO.js';
 import * as runner from './runnerHost.js';
+import {installReviewTools} from './reviewTools.js';
 const DB_NAME = 'axon-code-direct-workbench';
 const DB_VERSION = 1;
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
@@ -23,6 +24,7 @@ let browserWorkerProvider;
 let activeRun = null;
 let browserJobs;
 let runDispatcher = null;
+let reviewTools;
 function setEditorValue(value) {
   legacyEditor.value = String(value ?? '');
   codeEditor?.setValue(legacyEditor.value);
@@ -165,6 +167,7 @@ async function openProject(projectId) {
     if (!confirm('There are unsaved changes. Discard them and open another project?')) return;
   }
   activeProject = project;
+  reviewTools?.reset();
   activePath = null;
   openTabs = [];
   buffers = new Map();
@@ -179,8 +182,8 @@ async function openProject(projectId) {
 }
 async function renderExplorer() {
   const tree = $('fileTree');
-  tree.replaceChildren();
   const files = await listFiles();
+  tree.replaceChildren(); // after the read, so two renders running together cannot list a file twice
   if (!files.length) { tree.innerHTML = '<div class="empty-state">This project has no files yet. Use + to create one or Add files to import.</div>'; return; }
   const folders = new Set();
   for (const file of files) {
@@ -378,7 +381,10 @@ async function importFiles(fileList) {
   // The starter README is not the owner's work, so an imported README replaces it silently.
   const starter = (await readFile(activeProject.id, 'README.md'))?.revision === 1;
   const asked = clashes.filter((path) => !(starter && path === 'README.md'));
-  if (asked.length && !confirm(`Replace ${asked.length} existing file(s)?\n${asked.slice(0, 8).join('\n')}`)) return;
+  if (asked.length) {
+    if (!confirm(`Replace ${asked.length} existing file(s)?\n${asked.slice(0, 8).join('\n')}`)) return;
+    await reviewTools.createPoint('Before import');
+  }
   let added = 0, binary = 0;
   for (const item of incoming) {
     const path = safePath(item.path);
@@ -471,7 +477,7 @@ async function previewProject() {
   $('previewFrame').srcdoc = html; switchPanel('preview'); updateOutput(`Preview loaded from ${htmlPath}. Only local linked CSS/JS were inlined. Network access is blocked by the preview CSP.`);
 }
 function switchPanel(name) {
-  for (const panel of ['output','problems','preview','resources','terminal','capabilities','jobs']) {
+  for (const panel of ['output','problems','changes','preview','resources','terminal','capabilities','jobs']) {
     $(`${panel}Panel`).classList.toggle('hidden', panel !== name);
     document.querySelector(`[data-panel="${panel}"]`).classList.toggle('active', panel === name);
   }
@@ -505,7 +511,7 @@ async function loadCapabilities() {
 }
 function allCommands() {
   return [
-    ['New project', () => $('newProjectButton').click()], ['Run tests', () => runBrowserJavaScript('test')], ['Search in all files', () => $('searchInput').focus()], ['Open / import files', () => $('openProjectButton').click()], ['Create file', () => $('newFileButton').click()],
+    ['New project', () => $('newProjectButton').click()], ['Run tests', () => runBrowserJavaScript('test')], ['Check this file', () => $('checkButton').click()], ['Restore points and written code', () => document.querySelector('[data-panel="changes"]').click()], ['Search in all files', () => $('searchInput').focus()], ['Open / import files', () => $('openProjectButton').click()], ['Create file', () => $('newFileButton').click()],
     ['Save current file', () => saveActive()], ['Save all open files', () => saveAll()], ['Rename active file', () => relocateActive('rename')], ['Move active file', () => relocateActive('move')], ['Clear editor', () => codeEditor.clear()], ['Select all source text', () => codeEditor.selectAll()], ['Copy source text', () => copySelection()], ['Cut source text', () => cutSelection()], ['Paste clipboard', () => pasteClipboard()], ['Download active file', () => downloadActive()], ['Share project', () => shareProject()], ['Run JavaScript', () => runBrowserJavaScript()], ['Stop JavaScript run', () => stopBrowserRun()], ['Preview web project', () => previewProject()], ['Export project', () => $('exportButton').click()],
     ['Show output panel', () => switchPanel('output')], ['Show problems panel', () => switchPanel('problems')], ['Show preview panel', () => switchPanel('preview')],
     ['Show resources panel', () => switchPanel('resources')], ['Show terminal status', () => switchPanel('terminal')], ['Show capability registry', () => { switchPanel('capabilities'); return loadCapabilities(); }], ['Show browser jobs', () => { switchPanel('jobs'); return renderJobs(); }]
@@ -621,6 +627,26 @@ async function runBrowserJavaScript(mode = 'run') {
   }
 }
 
+async function runInSandbox(script, timeLimit = 20000) {
+  if (!browserWorkerProvider) { browserWorkerProvider = new BrowserOpaqueWorkerProvider(document); await browserWorkerProvider.initialize(); }
+  const worker = browserWorkerProvider.createWorker();
+  return new Promise((resolve) => {
+    const text = []; const report = []; let bytes = 0;
+    const finish = (note) => { clearTimeout(timer); worker.terminate(); resolve({text: [...text, ...(note ? [note] : [])].join('\n'), report: note ? '' : report.join('\n')}); };
+    const timer = setTimeout(() => finish('Time limit exceeded.'), timeLimit);
+    worker.addEventListener('message', ({data}) => {
+      if (data?.type === 'stdout' || data?.type === 'stderr') {
+        const line = String(data.text ?? ''); bytes += line.length;
+        if (bytes > 256 * 1024) return finish('Output limit exceeded.');
+        (runner.isReportLine(line) ? report : text).push(line);
+      } else if (data?.type === 'completed') finish();
+      else if (data?.type === 'failed' || data?.type === 'blocked') finish(data.text || 'The code failed.');
+    });
+    worker.addEventListener('error', (event) => finish(event.message || 'Worker error.'));
+    worker.postMessage({type: 'axon-execute', source: script, sourceUrl: 'axon-user://coder', outputLimitBytes: 256 * 1024, stdin: []});
+  });
+}
+
 async function renderJobs() {
   if (!browserJobs) return;
   const target = $('jobsList');
@@ -713,6 +739,17 @@ window.addEventListener('beforeunload',(event)=>{ if (activeRun) { try { activeR
 window.addEventListener('keydown',(event)=>{if ((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='p'){event.preventDefault();showPalette();}});
 
 try {
+  reviewTools = installReviewTools({
+    db: () => db, project: () => activeProject, activePath: () => activePath, text: () => codeEditor.value,
+    saveAll, listFiles, writeFile, toast, output: updateOutput, panel: switchPanel, sandbox: runInSandbox,
+    gotoLine: (line) => codeEditor.gotoLine(line),
+    // Re-reads every open file after files were changed underneath the editor.
+    async reload() {
+      const wanted = activePath; buffers = new Map(); openTabs = []; activePath = null; setEditorValue(''); $('editor').disabled = true;
+      const names = new Set((await listFiles()).filter((file) => !file.bytes).map((file) => file.path));
+      if (wanted && names.has(wanted)) await openFile(wanted); else { renderTabs(); await renderExplorer(); updateButtons(); }
+    }
+  });
   db = await openDatabase(); browserJobs = new BrowserJobService(await openJobDatabase()); runDispatcher = new RunDispatcher(browserJobs); await browserJobs.interruptRunning(); installPreviewErrorBridge(); await refreshResources(); await loadCapabilities();
   const projects = await listProjects();
   if (projects.length) await openProject(projects[0].id);
