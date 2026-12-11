@@ -7,17 +7,28 @@ import type { WebUiService } from './webUiTypes.ts';
 let service: WebUiService | null = null;
 let injected: WebUiService | null = null;
 let platformOverride: string | null = null;
+let factory: (() => WebUiService) | null = null;
+
+/** The phone build registers the real embedded browser here once (see installAndroidWebUi.ts). */
+export function setWebUiServiceFactory(next: (() => WebUiService) | null): void {
+  factory = next;
+  service = null;
+}
 
 /**
  * The one place screens get the Web service.
- * Android app: the native browser bridge. Browser preview and every other platform: the in-memory preview.
+ * Phone app: the embedded browser when it is registered (pages draw behind the AXON screens);
+ * otherwise the older native browser screen on Android; browser preview and every other platform: the in-memory preview.
  * Screens never change; they call getWebUiService().
  */
 export function getWebUiService(): WebUiService {
   if (injected) return injected;
   if (!service) {
-    const platform = platformOverride ?? Capacitor.getPlatform();
-    service = isAndroidBrowserPlatform(platform) ? new NativeWebUiService() : new MockWebUiService();
+    if (factory) service = factory();
+    else {
+      const platform = platformOverride ?? Capacitor.getPlatform();
+      service = isAndroidBrowserPlatform(platform) ? new NativeWebUiService() : new MockWebUiService();
+    }
   }
   return service;
 }

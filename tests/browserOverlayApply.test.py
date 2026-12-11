@@ -59,6 +59,7 @@ def run_case(manifest_text: str, name: str) -> None:
             "com/axon/app/MainActivity.java",
         ]:
             assert (tmp / "android/app/src/main/java" / java_file).is_file(), f"{name}: missing {java_file}"
+        assert (tmp / "android/app/src/main/java/com/axon/app/browser/EmbeddedWeb.java").is_file(), f"{name}: embedded browser Java missing"
         tools_asset = tmp / "android/app/src/main/assets/axon_page_tools.js"
         assert tools_asset.is_file() and "__axonTools" in tools_asset.read_text(encoding="utf-8"), f"{name}: page tools asset missing"
         agent_asset = tmp / "android/app/src/main/assets/axon_page_agent.js"

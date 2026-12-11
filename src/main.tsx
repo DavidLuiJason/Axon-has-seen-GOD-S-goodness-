@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './web/ui/installAndroidWebUi';
 import { registerSettingsCapability } from './capabilities/registerSettings';
 import { registerAxonToolsCapability } from './capabilities/registerAxonTools';
 import { registerEngineTools } from './capabilities/registerEngineTools';

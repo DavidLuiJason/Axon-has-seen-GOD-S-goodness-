@@ -83,5 +83,11 @@
     }
     return done({ ok: false, error: 'bad-input', message: 'Unknown media action.' });
   }
-  window.__axonTools = { version: 1, extract: extract, selectText: selectText, selection: selection, readerMode: readerMode, media: media };
+  function text() {
+    var body = document.body;
+    var value = String((body && (body.innerText || body.textContent)) || '');
+    var truncated = value.length > 200000;
+    return done({ ok: true, title: String(document.title || ''), url: String(location.href), text: truncated ? value.slice(0, 200000) : value, truncated: truncated });
+  }
+  window.__axonTools = { version: 1, extract: extract, selectText: selectText, selection: selection, readerMode: readerMode, media: media, text: text };
 })();

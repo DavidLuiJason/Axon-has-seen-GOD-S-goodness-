@@ -8,14 +8,14 @@ const ok = <T>(value: T): WebResult<T> => Object.freeze({ ok: true as const, val
 const no = (reason: 'coming-soon' | 'not-available' | 'invalid' | 'failed', message: string): WebResult<never> => Object.freeze({ ok: false as const, reason, message });
 const KIND_LABEL: Record<WebTabKind, string> = { normal: 'Normal', incognito: 'Incognito', stealth: 'Stealth' };
 
-function toUrl(text: string): string | null {
+export function toUrl(text: string): string | null {
   const value = text.trim();
   if (!value) return null;
   if (value.startsWith('https://') || value.startsWith('http://')) return value;
   if (!value.includes(' ') && value.includes('.') && !value.startsWith('.') && !value.endsWith('.')) return 'https://' + value;
   return 'https://www.google.com/search?q=' + encodeURIComponent(value);
 }
-function titleOf(url: string): string {
+export function titleOf(url: string): string {
   try { const u = new URL(url); return u.hostname.startsWith('www.') ? u.hostname.slice(4) : u.hostname; } catch { return url; }
 }
 
@@ -27,34 +27,34 @@ const defaultPerms = (): Perms => ({ camera: 'block', microphone: 'block', locat
  * for incognito and stealth searches while their flags are off. Used by the screens now (and by AI Studio previews).
  */
 export class MockWebUiService implements WebUiService {
-  private state: WebState = { tabs: [], groups: [], activeTabId: null };
-  private readonly listeners = new Set<() => void>();
-  private counter = 0;
-  private readonly backStacks = new Map<string, string[]>();
-  private readonly forwardStacks = new Map<string, string[]>();
-  private history: WebHistoryItem[] = [];
-  private bookmarks: WebBookmark[] = [];
-  private downloads: WebDownload[] = [];
-  private closed: WebClosedTab[] = [];
-  private readonly perms = new Map<string, Perms>();
-  private viewport: WebViewportRect | null = null;
-  private findText = '';
+  protected state: WebState = { tabs: [], groups: [], activeTabId: null };
+  protected readonly listeners = new Set<() => void>();
+  protected counter = 0;
+  protected readonly backStacks = new Map<string, string[]>();
+  protected readonly forwardStacks = new Map<string, string[]>();
+  protected history: WebHistoryItem[] = [];
+  protected bookmarks: WebBookmark[] = [];
+  protected downloads: WebDownload[] = [];
+  protected closed: WebClosedTab[] = [];
+  protected readonly perms = new Map<string, Perms>();
+  protected viewport: WebViewportRect | null = null;
+  protected findText = '';
 
   getState(): WebState { return this.state; }
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   getViewportRect(): WebViewportRect | null { return this.viewport; }
-  private set(next: Partial<{ tabs: readonly WebTab[]; groups: readonly WebGroup[]; activeTabId: string | null }>): void {
+  protected set(next: Partial<{ tabs: readonly WebTab[]; groups: readonly WebGroup[]; activeTabId: string | null }>): void {
     this.state = Object.freeze({ ...this.state, ...next });
     for (const listener of [...this.listeners]) listener();
   }
-  private id(prefix: string): string { this.counter += 1; return `${prefix}${this.counter}`; }
-  private tab(tabId: string | null): WebTab | undefined { return this.state.tabs.find((t) => t.id === tabId); }
-  private active(): WebTab | undefined { return this.tab(this.state.activeTabId); }
-  private patch(tabId: string, change: Partial<WebTab>): void { this.set({ tabs: this.state.tabs.map((t) => (t.id === tabId ? Object.freeze({ ...t, ...change }) : t)) }); }
-  private blank(kind: WebTabKind): WebTab {
+  protected id(prefix: string): string { this.counter += 1; return `${prefix}${this.counter}`; }
+  protected tab(tabId: string | null): WebTab | undefined { return this.state.tabs.find((t) => t.id === tabId); }
+  protected active(): WebTab | undefined { return this.tab(this.state.activeTabId); }
+  protected patch(tabId: string, change: Partial<WebTab>): void { this.set({ tabs: this.state.tabs.map((t) => (t.id === tabId ? Object.freeze({ ...t, ...change }) : t)) }); }
+  protected blank(kind: WebTabKind): WebTab {
     return Object.freeze({ id: this.id('tab-'), kind, title: 'New tab', url: '', loading: false, groupId: null, pinned: false, canGoBack: false, canGoForward: false, desktopSite: false, readerMode: false, bookmarked: false, secure: true });
   }
-  private needNormalPage(): WebResult<never> | null {
+  protected needNormalPage(): WebResult<never> | null {
     const tab = this.active();
     if (!tab) return no('not-available', 'No tab is open.');
     if (tab.kind !== 'normal' && !WEB_FEATURES[tab.kind]) return no('coming-soon', `${KIND_LABEL[tab.kind]} browsing is coming soon.`);

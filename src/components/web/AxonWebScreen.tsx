@@ -174,6 +174,14 @@ export const AxonWebScreen: React.FC = () => {
             : 'bg-[#121315]'
       }`}
     >
+      {/* Soft orange-red glow, on every kind (strongest on stealth) */}
+      {activeTab && presentation && (
+        <div
+          aria-hidden="true"
+          className={`absolute top-0 left-0 right-0 h-28 z-[1] pointer-events-none ${presentation.glowClass}`}
+        />
+      )}
+
       {/* Top 2px loading or kind line */}
       {activeTab && (activeTab.loading || presentation?.topLineClass) && (
         <div
@@ -222,10 +230,10 @@ export const AxonWebScreen: React.FC = () => {
           <div
             className={`w-12 h-12 rounded-2xl border flex items-center justify-center mb-3 ${
               activeTab.kind === 'incognito'
-                ? 'bg-[#0F1012] border-white/15'
+                ? 'bg-[#0F1012] border-[#E85A3C]/20'
                 : activeTab.kind === 'stealth'
-                  ? 'bg-[#1E1F22] border-[#E85A3C]/25'
-                  : 'bg-[#1E1F22] border-white/10'
+                  ? 'bg-[#1E1F22] border-[#E85A3C]/30'
+                  : 'bg-[#1E1F22] border-[#E85A3C]/15'
             }`}
           >
             <WebKindIcon

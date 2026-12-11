@@ -478,11 +478,11 @@ export const Composer: React.FC<ComposerProps> = ({
       remaining -= 1;
       added.push({
         id: `att-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-        kind,
+        kind: kind === 'document' && file.type.startsWith('image/') ? 'image' : kind,
         name: file.name,
         size: file.size,
         mimeType: file.type || (kind === 'image' ? 'image/*' : 'application/octet-stream'),
-        previewUrl: kind === 'image' ? URL.createObjectURL(file) : undefined,
+        previewUrl: kind === 'image' || file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
       });
     }
 
@@ -650,7 +650,6 @@ export const Composer: React.FC<ComposerProps> = ({
           ref={docInputRef}
           type="file"
           multiple
-          accept=".pdf,.txt,.md,.csv,.json,.doc,.docx"
           className="hidden"
           onChange={(e) => {
             handleFilesSelected(e.target.files, 'document');
@@ -847,7 +846,7 @@ export const Composer: React.FC<ComposerProps> = ({
                           className="w-full text-left px-3.5 py-2 hover:bg-white/5 flex items-center gap-2.5 text-[#E0E2E6]"
                         >
                           <Paperclip size={14} className="text-[#9A9B9F]" />
-                          <span>Upload Document</span>
+                          <span>Upload File</span>
                         </button>
                         <button
                           type="button"

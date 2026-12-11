@@ -22,7 +22,7 @@ import { VideoEditorScreen } from './components/editors/VideoEditorScreen';
 import { AudioEditorScreen } from './components/editors/AudioEditorScreen';
 import { ConverterScreen } from './components/ConverterScreen';
 import { DictionaryScreen } from './components/DictionaryScreen';
-import { BrowserHomeScreen } from './components/browser/BrowserHomeScreen';
+import { AxonWebScreen } from './components/web';
 import { ToolScreenHost } from './tools/screens/registry';
 import { ScreenGuard } from './components/ScreenGuard';
 import { sendQueryToAxonBoundary } from './services/axonBrainInterface';
@@ -227,7 +227,7 @@ function AppInner() {
             }`}
           >
             {mode === 'web' ? (
-              <BrowserHomeScreen />
+              <AxonWebScreen />
             ) : mode === 'apps' ? (
               <div className="flex-1 flex items-center justify-center px-8 text-center text-sm text-[#8E9094]">
                 Apps is coming soon. Your phone's apps will open here with AXON on top.

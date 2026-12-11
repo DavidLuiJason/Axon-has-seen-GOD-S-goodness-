@@ -21,6 +21,8 @@ export type WebTab = Readonly<{
   readerMode: boolean;
   bookmarked: boolean;
   secure: boolean;
+  /** A small picture of how the page looked (a data URL), when the engine has one. */
+  thumbnail?: string;
 }>;
 
 export type WebGroup = Readonly<{ id: string; name: string; kind: WebTabKind }>;

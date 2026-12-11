@@ -236,7 +236,11 @@ export const WebTabCard: React.FC<WebTabCardProps> = React.memo(function WebTabC
         className={`w-full text-left rounded-2xl bg-[#1E1F22] hover:bg-[#232428] p-3 transition-colors active:scale-[0.98] cursor-pointer select-none border ${
           isActive
             ? 'ring-1 ring-[#E85A3C] border-[#E85A3C]/50'
-            : 'border-white/5 hover:border-white/10'
+            : tab.kind === 'stealth'
+              ? 'border-[#E85A3C]/25 hover:border-[#E85A3C]/40 shadow-[0_0_14px_rgba(232,90,60,0.10)]'
+              : tab.kind === 'incognito'
+                ? 'border-[#E85A3C]/15 hover:border-[#E85A3C]/30 shadow-[0_0_12px_rgba(232,90,60,0.07)]'
+                : 'border-[#E85A3C]/10 hover:border-[#E85A3C]/25 shadow-[0_0_10px_rgba(232,90,60,0.05)]'
         }`}
       >
         {/* Top row: Favicon initial, Pin indicator, Close button */}
@@ -260,6 +264,20 @@ export const WebTabCard: React.FC<WebTabCardProps> = React.memo(function WebTabC
             <X size={13} />
           </button>
         </div>
+
+        {/* How the page looked, when the engine has a picture */}
+        {tab.thumbnail && (
+          <div className="mb-2 h-20 rounded-lg overflow-hidden border border-white/5 bg-[#17181B]">
+            <img
+              src={tab.thumbnail}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="w-full h-full object-cover object-top"
+            />
+          </div>
+        )}
 
         {/* Title (2 lines) */}
         <div className="text-xs font-medium text-[#ECECEC] leading-snug line-clamp-2 min-h-[2.125rem]">

@@ -136,6 +136,33 @@ public final class BrowserPlugin extends Plugin {
         JSObject args = given == null ? new JSObject() : given;
         withActivity(call, act -> act.runTail(functionId, args, value -> call.resolve(js(value))));
     }
+    private EmbeddedWeb embedded = null;
+
+    private EmbeddedWeb embeddedWeb() {
+        if (embedded == null) {
+            embedded = new EmbeddedWeb(getActivity(), getBridge().getWebView(), new EmbeddedWeb.Sink() {
+                @Override public void changed(org.json.JSONObject state) { notifyListeners("embedState", js(state)); }
+                @Override public void event(String name, org.json.JSONObject data) { notifyListeners("embed" + name.substring(0, 1).toUpperCase() + name.substring(1), js(data)); }
+            });
+        }
+        return embedded;
+    }
+
+    @PluginMethod public void embed(PluginCall call) {
+        String command = call.getString("command");
+        if (command == null || command.isEmpty()) { call.reject("command is required"); return; }
+        JSObject given = call.getObject("args");
+        JSObject args = given == null ? new JSObject() : given;
+        getActivity().runOnUiThread(() -> {
+            try { embeddedWeb().run(command, args, value -> call.resolve(js(value))); }
+            catch (Exception e) { call.reject("The embedded browser failed: " + e.getMessage(), e); }
+        });
+    }
+
+    @Override protected void handleOnPause() { if (embedded != null) embedded.pause(); super.handleOnPause(); }
+    @Override protected void handleOnResume() { super.handleOnResume(); if (embedded != null) embedded.resume(); }
+    @Override protected void handleOnDestroy() { if (embedded != null) { embedded.destroy(); embedded = null; } super.handleOnDestroy(); }
+
     private void withActivity(PluginCall call, Action action) {
         BrowserActivity activity=BrowserActivity.getInstance();
         if(activity==null){call.reject("AXON Web is not open");return;}

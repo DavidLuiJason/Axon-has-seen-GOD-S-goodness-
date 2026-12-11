@@ -31,7 +31,7 @@ import {
   Trash2,
   VenetianMask,
 } from 'lucide-react';
-import { useWebActiveTab, useWebGroupsForKind } from '../../web/ui/useWebUi';
+import { useWebActiveTab, useWebGroupsForKind, useWebTabsForKind } from '../../web/ui/useWebUi';
 import { getWebUiService } from '../../web/ui/webUiService';
 import { WEB_TAB_KINDS, type WebTabKind } from '../../web/ui/webUiTypes';
 import {
@@ -47,6 +47,7 @@ import {
   openWebSheet,
   requestWebComposerFocus,
   showWebNotice,
+  useWebUiPanelState,
 } from './webUiPanelStore';
 
 interface WebMenuProps {
@@ -70,6 +71,10 @@ export const WebMenu: React.FC<WebMenuProps> = ({ onClose, onOpenSettings }) => 
   const activeTab = useWebActiveTab();
   const activeKind = activeTab?.kind ?? null;
   const groupsOfKind = useWebGroupsForKind(activeTab?.kind ?? 'normal');
+  const panelState = useWebUiPanelState();
+  // The one "Close all tabs" in AXON Web lives here: it closes every tab of the kind being looked at.
+  const closeAllKind: WebTabKind = panelState.isTabSwitcherOpen ? panelState.switcherKind : activeKind ?? 'normal';
+  const closeAllCount = useWebTabsForKind(closeAllKind).length;
 
   // Cache last coming-soon answer per (kind, item) while this menu instance is open.
   const [dimCache, setDimCache] = useState<WebMenuDimCache>({});
@@ -133,6 +138,18 @@ export const WebMenu: React.FC<WebMenuProps> = ({ onClose, onOpenSettings }) => 
   };
 
   // Group 2 handlers
+  const handleCloseAll = async () => {
+    onClose();
+    if (closeAllCount === 0) return;
+    const res = await getWebUiService().closeAllTabs(closeAllKind);
+    if (!res.ok) {
+      showWebNotice(res.message);
+      return;
+    }
+    const label = KIND_LABELS[closeAllKind].toLowerCase();
+    showWebNotice(res.value.closed === 1 ? `Closed 1 ${label} tab` : `Closed ${res.value.closed} ${label} tabs`);
+  };
+
   const handleNewTab = async (kind: WebTabKind) => {
     onClose();
     const res = await getWebUiService().newTab(kind);
@@ -516,6 +533,19 @@ export const WebMenu: React.FC<WebMenuProps> = ({ onClose, onOpenSettings }) => 
             ))}
           </div>
         )}
+
+        <button
+          type="button"
+          role="menuitem"
+          disabled={closeAllCount === 0}
+          onClick={handleCloseAll}
+          className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 ${
+            closeAllCount === 0 ? 'opacity-40 cursor-not-allowed text-[#9A9B9F]' : 'hover:bg-white/5 text-[#E85A3C]'
+          }`}
+        >
+          <Trash2 size={15} className="shrink-0" />
+          <span>Close all {KIND_LABELS[closeAllKind].toLowerCase()} tabs</span>
+        </button>
       </div>
 
       <div className="my-1 border-t border-white/5" />

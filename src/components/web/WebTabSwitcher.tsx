@@ -54,13 +54,11 @@ export const WebTabSwitcher: React.FC = () => {
   const groupsOfKind = useWebGroupsForKind(switcherKind);
 
   const [openCardMenuId, setOpenCardMenuId] = useState<string | null>(null);
-  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [openGroupMenuId, setOpenGroupMenuId] = useState<string | null>(null);
   const [collapsedGroupIds, setCollapsedGroupIds] = useState<Readonly<Record<string, boolean>>>({});
   const [renamingGroupId, setRenamingGroupId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
 
-  const headerMenuRef = useRef<HTMLDivElement>(null);
   const groupMenuRef = useRef<HTMLDivElement>(null);
 
   const presentation = getWebKindPresentation(switcherKind);
@@ -69,29 +67,9 @@ export const WebTabSwitcher: React.FC = () => {
   // Close transient menus when switching kinds
   useEffect(() => {
     setOpenCardMenuId(null);
-    setIsHeaderMenuOpen(false);
     setOpenGroupMenuId(null);
     setRenamingGroupId(null);
   }, [switcherKind]);
-
-  // Outside click / Escape for header overflow menu
-  useEffect(() => {
-    if (!isHeaderMenuOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target as Node)) {
-        setIsHeaderMenuOpen(false);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsHeaderMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    window.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('keydown', handleEsc);
-    };
-  }, [isHeaderMenuOpen]);
 
   // Outside click / Escape for group menu
   useEffect(() => {
@@ -139,7 +117,6 @@ export const WebTabSwitcher: React.FC = () => {
   }, [groupsOfKind, tabsOfKind]);
 
   const handleOpenCardMenu = useCallback((tabId: string) => {
-    setIsHeaderMenuOpen(false);
     setOpenGroupMenuId(null);
     setOpenCardMenuId(tabId);
   }, []);
@@ -156,22 +133,6 @@ export const WebTabSwitcher: React.FC = () => {
     }
     closeTabSwitcher();
     requestWebComposerFocus();
-  };
-
-  const handleCloseAllForKind = async () => {
-    setIsHeaderMenuOpen(false);
-    if (tabsOfKind.length === 0) return;
-    const res = await getWebUiService().closeAllTabs(switcherKind);
-    if (!res.ok) {
-      showWebNotice(res.message);
-      return;
-    }
-    const label = presentation.label.toLowerCase();
-    showWebNotice(
-      res.value.closed === 1
-        ? `Closed 1 ${label} tab`
-        : `Closed ${res.value.closed} ${label} tabs`
-    );
   };
 
   const toggleGroupCollapsed = (groupId: string) => {
@@ -265,43 +226,6 @@ export const WebTabSwitcher: React.FC = () => {
         </div>
 
         {/* Section overflow menu */}
-        <div className="relative shrink-0" ref={headerMenuRef}>
-          <button
-            type="button"
-            onClick={() => {
-              setOpenCardMenuId(null);
-              setOpenGroupMenuId(null);
-              setIsHeaderMenuOpen((prev) => !prev);
-            }}
-            aria-expanded={isHeaderMenuOpen}
-            aria-label={`${presentation.label} tab options`}
-            className="w-9 h-9 rounded-full bg-[#232428] hover:bg-[#2C2D32] border border-white/5 text-[#D0D2D6] hover:text-white flex items-center justify-center transition-colors active:scale-95"
-          >
-            <MoreVertical size={17} />
-          </button>
-
-          {isHeaderMenuOpen && (
-            <div
-              role="menu"
-              className="absolute top-10 right-0 w-52 py-1.5 bg-[#1C1D21] border border-white/10 rounded-2xl shadow-2xl backdrop-blur-xl z-50 text-xs"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                disabled={tabsOfKind.length === 0}
-                onClick={handleCloseAllForKind}
-                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 ${
-                  tabsOfKind.length === 0
-                    ? 'text-[#7A7C82] cursor-not-allowed'
-                    : 'text-[#E85A3C] hover:bg-white/5'
-                }`}
-              >
-                <Trash2 size={14} />
-                <span>Close all {presentation.label.toLowerCase()} tabs</span>
-              </button>
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Scrollable Tabs & Groups Body */}
@@ -311,10 +235,10 @@ export const WebTabSwitcher: React.FC = () => {
             <div
               className={`w-12 h-12 rounded-2xl border flex items-center justify-center mb-3 ${
                 switcherKind === 'incognito'
-                  ? 'bg-[#0F1012] border-white/15'
+                  ? 'bg-[#0F1012] border-[#E85A3C]/20'
                   : switcherKind === 'stealth'
-                    ? 'bg-[#1E1F22] border-[#E85A3C]/25'
-                    : 'bg-[#1E1F22] border-white/10'
+                    ? 'bg-[#1E1F22] border-[#E85A3C]/30'
+                    : 'bg-[#1E1F22] border-[#E85A3C]/15'
               }`}
             >
               <WebKindIcon
@@ -421,7 +345,6 @@ export const WebTabSwitcher: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setOpenCardMenuId(null);
-                            setIsHeaderMenuOpen(false);
                             setOpenGroupMenuId((prev) =>
                               prev === group.id ? null : group.id
                             );

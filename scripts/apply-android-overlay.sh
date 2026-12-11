@@ -29,6 +29,8 @@ cp -f "$OVERLAY/app/src/main/java/com/axon/app/screencapture/ScreenCapturePlugin
       "$ANDROID/app/src/main/java/com/axon/app/screencapture/"
 cp -f "$OVERLAY/app/src/main/java/com/axon/app/screencapture/ScreenCaptureService.java" \
       "$ANDROID/app/src/main/java/com/axon/app/screencapture/"
+cp -f "$OVERLAY/app/src/main/java/com/axon/app/browser/EmbeddedWeb.java" \
+      "$ANDROID/app/src/main/java/com/axon/app/browser/"
 cp -f "$OVERLAY/app/src/main/java/com/axon/app/browser/BrowserPlugin.java" \
       "$ANDROID/app/src/main/java/com/axon/app/browser/"
 cp -f "$OVERLAY/app/src/main/java/com/axon/app/browser/BrowserActivity.java" \
