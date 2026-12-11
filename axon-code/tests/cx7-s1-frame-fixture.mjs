@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { buildPythonFrameHtml } from '../dist/runtime/pythonFrame.js';
 const dir = path.dirname(createRequire(import.meta.url).resolve('pyodide/package.json'));
-const names = ['pyodide.mjs', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
+const names = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
 const assets = {}; const manifest = [];
 for (const name of names) { const b = readFileSync(path.join(dir, name)); assets[name] = b.toString('base64'); manifest.push({ name, bytes: b.length, sha256: createHash('sha256').update(b).digest('hex') }); }
 const nonce = 'AcceptNonce1234567';

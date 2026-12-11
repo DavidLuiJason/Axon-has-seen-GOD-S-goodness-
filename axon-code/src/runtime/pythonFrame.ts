@@ -6,26 +6,53 @@ export const PYTHON_FRAME_SANDBOX = 'allow-scripts';
 export const PYTHON_FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src blob:; img-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; font-src 'none'; style-src 'none'";
 export interface PyAssetManifestEntry { name: string; sha256: string; bytes: number }
 export interface PyTransport { post(message: unknown, transfer?: ArrayBuffer[]): void; onMessage(handler: (message: unknown) => void): void; terminate(): void }
-export interface PyRunOptions { stdin?: string[]; timeoutMs?: number; outputCapBytes?: number }
+export interface PyRunOptions { files?: Array<{ path: string; content: string }>; stdin?: string[]; timeoutMs?: number; outputCapBytes?: number }
 export interface PyRunResult { status: 'completed' | 'failed' | 'timeout' | 'output-limit' | 'stopped'; stdout: string; stderr: string; exitCode: number | null; message: string }
-const REQUIRED = ['pyodide.mjs', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
+const REQUIRED = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
+
+/** Runs inside a Worker, so an endless Python loop never blocks the page and Stop (removing the frame) still works. Serialised with toString(). */
+function pythonWorker(): void {
+  const scope = self as any;
+  const post = (message: unknown) => scope.postMessage(message);
+  const urls = new Map<string, string>();
+  let py: any = null; let out = ''; let err = ''; let cap = 262144; let bytes = 0; let blocked = false;
+  const add = (kind: string, text: string) => { if (blocked) return; bytes += text.length; if (bytes > cap) { blocked = true; post({ type: 'output-limit' }); return; } if (kind === 'out') out += text; else err += text; };
+  const realFetch = scope.fetch.bind(scope);
+  scope.fetch = (input: any, init: any) => { const raw = typeof input === 'string' ? input : String(input?.url || input); const name = raw.split('/').pop()!.split('?')[0]!; if (urls.has(name)) return realFetch(urls.get(name), init); return Promise.reject(new TypeError('Network is not available.')); };
+  // addEventListener, not onmessage: loading Pyodide can replace onmessage and the next command would be lost.
+  scope.addEventListener('message', async (event: any) => {
+    const d = event.data;
+    try {
+      if (d.command === 'assets') {
+        for (const a of d.assets) urls.set(a.name, URL.createObjectURL(new Blob([a.buffer], { type: a.name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' })));
+        const load = (name: string) => import(urls.get(name)!);
+        const main = await load('pyodide.mjs'); const wasm = await load('pyodide.asm.mjs');
+        py = await main.loadPyodide({ indexURL: 'axon-asset:/', createPyodideModule: wasm.default });
+        py.setStdout({ batched: (t: string) => add('out', t + '\n') }); py.setStderr({ batched: (t: string) => add('err', t + '\n') });
+        post({ type: 'ready' });
+      } else if (d.command === 'run') {
+        if (!py) { post({ type: 'failed', text: 'Python is not loaded.' }); return; }
+        out = ''; err = ''; bytes = 0; blocked = false; cap = d.outputCapBytes > 0 ? d.outputCapBytes : 262144;
+        const lines = Array.isArray(d.stdin) ? d.stdin.slice(0, 128).map(String) : [];
+        py.setStdin({ stdin: () => (lines.length ? lines.shift() : undefined) });
+        // The project's own files, so one Python file can import another.
+        for (const file of d.files ?? []) { const target = '/home/pyodide/' + file.path; py.FS.mkdirTree(target.slice(0, target.lastIndexOf('/'))); py.FS.writeFile(target, file.content); }
+        try { await py.runPythonAsync(String(d.source)); if (!blocked) post({ type: 'completed', stdout: out, stderr: err }); }
+        catch (e: any) { if (!blocked) post({ type: 'failed', text: String(e?.message || e).slice(-4000), stdout: out, stderr: err }); }
+      }
+    } catch (e: any) { post({ type: 'failed', text: String(e?.message || e).slice(0, 4000) }); }
+  });
+}
 
 export function buildPythonFrameHtml(nonce: string): string {
   if (!/^[A-Za-z0-9]{16,64}$/.test(nonce)) throw new Error('Frame nonce must be 16 to 64 letters or digits.');
+  const worker = JSON.stringify(`(${pythonWorker.toString()})()`).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${PYTHON_FRAME_CSP}"><script>(()=>{'use strict';
 const NONCE=${JSON.stringify(nonce)};const post=(m)=>parent.postMessage({__axonPy:true,nonce:NONCE,...m},'*');
-const urls=new Map();let py=null;let out='',err='',cap=262144,bytes=0,blocked=false;
-const add=(kind,text)=>{if(blocked)return;bytes+=text.length;if(bytes>cap){blocked=true;post({type:'output-limit'});return;}if(kind==='out')out+=text;else err+=text;};
-const realFetch=window.fetch.bind(window);
-window.fetch=(input,init)=>{const raw=typeof input==='string'?input:String(input&&input.url||input);const name=raw.split('/').pop().split('?')[0];if(urls.has(name))return realFetch(urls.get(name),init);return Promise.reject(new TypeError('Network is not available.'));};
-addEventListener('message',async(event)=>{const d=event.data;if(event.source!==parent||!d||d.__axonPyCommand!==true||d.nonce!==NONCE)return;
-try{
-if(d.command==='assets'){for(const a of d.assets){urls.set(a.name,URL.createObjectURL(new Blob([a.buffer],{type:a.name.endsWith('.wasm')?'application/wasm':'text/javascript'})));}
-const mod=await import(urls.get('pyodide.mjs'));py=await mod.loadPyodide({indexURL:'axon-asset:/'});py.setStdout({batched:(t)=>add('out',t+'\\n')});py.setStderr({batched:(t)=>add('err',t+'\\n')});post({type:'ready'});}
-else if(d.command==='run'){if(!py){post({type:'failed',text:'Python is not loaded.'});return;}out='';err='';bytes=0;blocked=false;cap=d.outputCapBytes>0?d.outputCapBytes:262144;
-const lines=Array.isArray(d.stdin)?d.stdin.slice(0,128).map(String):[];py.setStdin({stdin:()=>lines.length?lines.shift():undefined});
-try{await py.runPythonAsync(String(d.source));if(!blocked)post({type:'completed',stdout:out,stderr:err});}catch(e){if(!blocked)post({type:'failed',text:String(e&&e.message||e).slice(0,4000),stdout:out,stderr:err});}}
-}catch(e){post({type:'failed',text:String(e&&e.message||e).slice(0,4000)});}});
+const worker=new Worker(URL.createObjectURL(new Blob([${worker}],{type:'text/javascript'})));
+worker.onmessage=(event)=>post(event.data);
+worker.onerror=(event)=>post({type:'failed',text:String(event.message||'Python worker failed.')+' @'+event.lineno+':'+event.colno});
+addEventListener('message',(event)=>{const d=event.data;if(event.source!==parent||!d||d.__axonPyCommand!==true||d.nonce!==NONCE)return;worker.postMessage(d,d.command==='assets'?d.assets.map((a)=>a.buffer):[]);});
 post({type:'frame-ready',origin:location.origin});})();<\/script>`;
 }
 
@@ -76,7 +103,7 @@ export class PythonFrameParent {
         else if (m['type'] === 'failed') finish({ status: 'failed', stdout, stderr, exitCode: 1, message: String(m['text'] ?? 'Python failed.').slice(0, 4000) });
         else if (m['type'] === 'output-limit') { this.#ready = false; this.#transport.terminate(); finish({ status: 'output-limit', stdout: '', stderr: '', exitCode: null, message: 'Output limit exceeded; the Python frame was removed.' }); }
       };
-      this.#transport.post({ __axonPyCommand: true, nonce: this.#nonce, command: 'run', source, stdin: (options.stdin ?? []).slice(0, 128), outputCapBytes: cap });
+      this.#transport.post({ __axonPyCommand: true, nonce: this.#nonce, command: 'run', source, files: options.files ?? [], stdin: (options.stdin ?? []).slice(0, 128), outputCapBytes: cap });
     });
   }
   stop(): void { this.#ready = false; const l = this.#listener; this.#listener = null; this.#transport.terminate(); void l; }

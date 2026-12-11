@@ -53,7 +53,9 @@ async def main() -> int:
         page.on('pageerror', lambda error: page_errors.append(str(error)))
         html = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
         css = (ROOT / 'ui' / 'workbench.css').read_text(encoding='utf-8')
-        js = (ROOT / 'ui' / 'workbench.js').read_text(encoding='utf-8')
+        # Bundled, because a page made with set_content cannot resolve the workbench's relative imports.
+        import subprocess
+        js = subprocess.run(['node', '-e', "require('esbuild').build({entryPoints:['ui/workbench.js'],bundle:true,format:'esm',write:false,platform:'browser'}).then(r=>process.stdout.write(r.outputFiles[0].text))"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         html = html.replace('<link rel="stylesheet" href="./workbench.css">', '<style>'+css+'</style>')
         html = html.replace('<script type="module" src="./workbench.js"></script>', '')
         await page.set_content(html)

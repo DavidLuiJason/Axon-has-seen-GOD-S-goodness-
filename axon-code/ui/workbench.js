@@ -5,6 +5,7 @@ import {RunDispatcher} from './runDispatcher.js';
 import {classify, fileBytes, unzip, imageDataUrl, searchFiles, MAX_FILE_BYTES} from './projectIO.js';
 import * as runner from './runnerHost.js';
 import {installReviewTools} from './reviewTools.js';
+import {startPython} from './pythonHost.js';
 const DB_NAME = 'axon-code-direct-workbench';
 const DB_VERSION = 1;
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
@@ -25,6 +26,7 @@ let activeRun = null;
 let browserJobs;
 let runDispatcher = null;
 let reviewTools;
+let pythonRun = null;
 function setEditorValue(value) {
   legacyEditor.value = String(value ?? '');
   codeEditor?.setValue(legacyEditor.value);
@@ -214,6 +216,7 @@ async function openFile(path) {
   if (!buffers.has(path)) buffers.set(path, { content: file.content, savedContent: file.content, dirty: false, revision: file.revision });
   if (!openTabs.includes(path)) openTabs.push(path);
   activePath = path;
+  try { localStorage.setItem(`axon-code-last:${activeProject.id}`, path); } catch {}
   $('editor').disabled = false;
   setEditorValue(buffers.get(path).content);
   updateLanguage(path);
@@ -250,7 +253,7 @@ function closeTab(path) {
 function updateButtons() {
   const hasProject = Boolean(activeProject); const hasFile = Boolean(activePath);
   $('newFileButton').disabled = !hasProject; $('saveButton').disabled = !hasFile; $('saveAllButton').disabled = !hasProject;
-  $('deleteButton').disabled = !hasFile; $('runButton').disabled = !hasFile || Boolean(activeRun); $('renameButton').disabled = !hasFile; $('moveButton').disabled = !hasFile; $('undoDeleteButton').disabled = !deletedFile; $('previewButton').disabled = !hasProject; $('testButton').disabled = !hasProject || Boolean(activeRun); $('exportButton').disabled = !hasProject;
+  $('deleteButton').disabled = !hasFile; $('runButton').disabled = !hasFile || Boolean(activeRun) || Boolean(pythonRun); $('renameButton').disabled = !hasFile; $('moveButton').disabled = !hasFile; $('undoDeleteButton').disabled = !deletedFile; $('previewButton').disabled = !hasProject; $('testButton').disabled = !hasProject || Boolean(activeRun) || Boolean(pythonRun); $('exportButton').disabled = !hasProject;
   for (const id of ['clearEditorButton','selectAllButton','copyButton','cutButton','pasteButton','downloadButton','shareButton']) $(id).disabled = !hasFile;
 }
 function updateLanguage(path) {
@@ -537,6 +540,24 @@ async function stopBrowserRun(reason = 'Stopped by user.') {
   $('runStatus').textContent = reason;
   updateOutput(`\n${reason}`, true);
 }
+async function runPythonFile() {
+  if (pythonRun || activeRun) throw new Error('Stop the current run first.');
+  $('runStatus').textContent = 'Preparing…';
+  try { await saveAll(); } catch (error) { throw new Error(`Run cancelled: your files could not be saved first (${error?.message ?? error}).`); }
+  const sources = await projectSources();
+  const path = activePath;
+  switchPanel('output'); updateOutput(`Run ${path}`);
+  const run = startPython(sources.get(path), [...sources].map(([name, content]) => ({path: name, content})), (state) => { $('runStatus').textContent = state; });
+  pythonRun = run; updateButtons(); $('stopButton').disabled = false;
+  let result;
+  try { result = await run.done; }
+  catch (error) { result = {status: 'failed', stdout: '', stderr: '', message: error.message}; }
+  finally { pythonRun = null; $('stopButton').disabled = true; updateButtons(); }
+  const ok = result.status === 'completed';
+  $('runStatus').textContent = ok || result.status === 'stopped' ? result.message : `Failed: ${result.message.split('\n').filter(Boolean).pop()}`;
+  updateOutput([`Run ${path}`, result.stdout, result.stderr, result.message].filter(Boolean).join('\n'));
+}
+
 async function projectSources() {
   return new Map((await listFiles()).filter((file) => !file.bytes).map((file) => [file.path, file.content]));
 }
@@ -546,6 +567,7 @@ function showProblems(problems) {
 }
 async function runBrowserJavaScript(mode = 'run') {
   if (!activeProject || (mode === 'run' && !activePath)) throw new Error('Open a code file first.');
+  if (mode === 'run' && /\.py$/i.test(activePath)) return runPythonFile();
   if (mode === 'run' && !runner.isRunnableFile(activePath)) throw new Error('Run supports JavaScript and TypeScript files.');
   // Replace any earlier "Completed" status at once so it cannot be read as this run's result.
   $('runStatus').textContent = 'Preparing…';
@@ -728,7 +750,7 @@ $('testButton').addEventListener('click',()=>void runBrowserJavaScript('test').c
 $('searchButton').addEventListener('click',()=>void searchProject().catch((error)=>toast(error.message)));
 $('searchInput').addEventListener('keydown',(event)=>{ if (event.key === 'Enter') void searchProject().catch((error)=>toast(error.message)); });
 $('runButton').addEventListener('click',()=>void runBrowserJavaScript().catch((error)=>{ $('runStatus').textContent = error.message; updateOutput(error.message); }));
-$('stopButton').addEventListener('click',()=>void stopBrowserRun());
+$('stopButton').addEventListener('click',()=>{ if (pythonRun) pythonRun.stop(); else void stopBrowserRun(); });
 $('previewButton').addEventListener('click',()=>void previewProject().catch((error)=>{switchPanel('problems');$('problemsText').textContent=error.message;}));
 $('exportButton').addEventListener('click',()=>$('exportDialog').showModal());
 $('exportConfirm').addEventListener('click',(event)=>{event.preventDefault();$('exportDialog').close();void exportProject($('exportFormat').value).catch((error)=>toast(error.message));});
@@ -753,6 +775,12 @@ try {
   db = await openDatabase(); browserJobs = new BrowserJobService(await openJobDatabase()); runDispatcher = new RunDispatcher(browserJobs); await browserJobs.interruptRunning(); installPreviewErrorBridge(); await refreshResources(); await loadCapabilities();
   const projects = await listProjects();
   if (projects.length) await openProject(projects[0].id);
+  if (activeProject) {
+    // After a restart, return to the file that was open.
+    let last = null; try { last = localStorage.getItem(`axon-code-last:${activeProject.id}`); } catch {}
+    const record = last && (await listFiles()).find((file) => file.path === last && !file.bytes);
+    if (record) await openFile(last);
+  }
   updateOutput(`AXON Code direct-user Workbench loaded.\n${projects.length} local project(s) found.\nThe browser workbench does not depend on AXON Brain. Native execution and terminal remain host-provider capabilities.`);
 } catch (error) {
   updateOutput(`Workbench initialisation failed: ${error instanceof Error ? error.message : String(error)}`);

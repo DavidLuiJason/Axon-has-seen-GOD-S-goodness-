@@ -12,7 +12,7 @@ const result=await build({absWorkingDir:root,entryPoints:entries,bundle:true,for
 const assets=[];
 for(const f of Object.keys(result.metafile.outputs)){const p=path.join(root,f);const b=await readFile(p);assets.push({file:path.basename(f),bytes:b.length,sha256:createHash('sha256').update(b).digest('hex'),entryPoint:result.metafile.outputs[f].entryPoint??null});}
 const py=path.join(root,'node_modules/pyodide');
-for(const name of ['pyodide.js','pyodide.asm.mjs','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json']){try{const src=path.join(py,name),dest=path.join(out,name);await copyFile(src,dest);const b=await readFile(dest);assets.push({file:name,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}catch{}}
+for(const name of ['pyodide.js','pyodide.mjs','pyodide.asm.mjs','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json']){try{const src=path.join(py,name),dest=path.join(out,name);await copyFile(src,dest);const b=await readFile(dest);assets.push({file:name,bytes:b.length,sha256:createHash('sha256').update(b).digest('hex')});}catch{}}
 // The compiler is loaded only when a project needs linking or tests.
 {const src=await readFile(path.join(root,'node_modules/typescript/lib/typescript.js'),'utf8');const small=Buffer.from((await transform(src,{minify:true,target:'es2022',legalComments:'none'})).code);await writeFile(path.join(out,'typescript.js'),small);assets.push({file:'typescript.js',bytes:small.length,sha256:createHash('sha256').update(small).digest('hex'),entryPoint:null});}
 const html=await readFile(path.join(root,'ui/index.html'),'utf8');

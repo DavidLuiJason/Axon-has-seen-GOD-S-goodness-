@@ -6,7 +6,7 @@ import { PythonFrameParent, buildPythonFrameHtml, PYTHON_FRAME_CSP, PYTHON_FRAME
 
 const NONCE = 'abcdEFGH12345678';
 const sha = async (b) => createHash('sha256').update(b).digest('hex');
-const files = { 'pyodide.mjs': 'a', 'pyodide.asm.js': 'bb', 'pyodide.asm.wasm': 'ccc', 'python_stdlib.zip': 'dddd', 'pyodide-lock.json': '{}' };
+const files = { 'pyodide.mjs': 'a', 'pyodide.asm.mjs': 'bb', 'pyodide.asm.wasm': 'ccc', 'python_stdlib.zip': 'dddd', 'pyodide-lock.json': '{}' };
 const bytes = (s) => new TextEncoder().encode(s);
 const manifest = Object.entries(files).map(([name, s]) => ({ name, bytes: s.length, sha256: createHash('sha256').update(s).digest('hex') }));
 const assets = () => new Map(Object.entries(files).map(([k, v]) => [k, bytes(v)]));
