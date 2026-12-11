@@ -110,7 +110,7 @@ for (const type of ['typed-memory', 'select-memory', 'set-select', 'choice', 'ty
 
 // ---- honest notes
 for (const id of GAME_NOTE_IDS) assert.ok(listGames().some((g) => g.id === id), `note refers to a real game: ${id}`);
-assert.match(String(gameNote('chess')), /no playable board/i);
+assert.match(String(gameNote('chess')), /real board/i);
 assert.equal(gameNote('who-is-lying'), null);
 
 assert.throws(() => screenModel({ kind: 'nonsense' } as Round), RangeError);

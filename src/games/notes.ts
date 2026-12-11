@@ -2,7 +2,7 @@
 const NOTES: Record<string, string> = {};
 const set = (ids: string[], note: string): void => { for (const id of ids) NOTES[id] = note; };
 
-set(['chess', 'chess-tactics', 'checkmate-in-one', 'checkmate-in-two', 'chess-position-memory', 'blindfold-chess', 'chess-endgame-challenge', 'draughts', 'go', 'reversi', 'hex'], 'Rules and concept questions. There is no playable board.');
+set(['chess', 'chess-tactics', 'checkmate-in-one', 'checkmate-in-two', 'chess-position-memory', 'blindfold-chess', 'chess-endgame-challenge', 'draughts', 'go', 'reversi', 'hex'], 'Learn mode asks rules questions. Board mode gives you a real board (see boards in the games API).');
 set(['flash-grid', 'pattern-reproduction', 'shape-sequence', 'spot-the-difference', 'image-recall'], 'Memorise lit cells on a grid, then tap them back.');
 set(['connect-four', 'tic-tac-toe-master'], 'A position puzzle, not a full game.');
 set(['imagine'], 'Open-ended. Nothing here is scored.');
