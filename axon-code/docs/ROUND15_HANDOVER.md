@@ -29,16 +29,16 @@
 
 ## Capability registry counts
 
-The authoritative registry was derived from **259 machine-result records** in `results/` and contains **86 capabilities**:
+The authoritative registry was derived from **259 machine-result records** in `results/` and contains **101 capabilities**:
 
 | Status | Count |
 |---|---:|
-| TESTED | 46 |
-| BUILT | 5 |
+| TESTED | 55 |
+| BUILT | 6 |
 | BLOCKED | 12 |
-| NOT RUN | 23 |
-| NOT IMPLEMENTED | 0 |
-| **Total** | **86** |
+| NOT RUN | 26 |
+| NOT IMPLEMENTED | 2 |
+| **Total** | **101** |
 
 These are whole-project registry totals, including historical Round 14 evidence and Continuation 5 results. No capability is upgraded to Android/device TESTED from source-only or FAKE_HOST evidence.
 
@@ -57,6 +57,6 @@ Use `docs/DEVICE_PROOF_CHECKLIST.md` only after the owner supplies a signed, ins
 - R5: screen contract updated for the new IDs/commands and built-UI presence test passes. `docs/AXON_CODE_SCREEN_READINESS.md` is absent from the supplied base; no replacement file was invented.
 - R6: acceptance script created for the ten device-proof tasks. NOT RUN because Chromium is unavailable; Python run and reload-interruption tasks remain blocked by R2 / real browser proof.
 - R7: matrix and handover refreshed only with measured or explicitly NOT RUN facts. No browser or phone capability is marked TESTED.
-- `docs/CAPABILITY_REGISTRY.json` was regenerated from result files and now contains 86 capability rows; browser-dependent capabilities remain NOT RUN.
+- `docs/CAPABILITY_REGISTRY.json` was regenerated from result files and now contains 101 capability rows; browser-dependent capabilities remain NOT RUN.
 
 - Final Director verifier: **BLOCKED** only at clean-install proof (`npm ci` cache miss `ENOTCACHED`; online registry probe failed DNS). All other verifier checks passed: 1,407/1,407 tests, ratchet 1,231 unchanged, 327 hashes valid, 326 merge files / 2,289,834 bytes, no missing manifest entries, no forbidden files, capability registry valid. This is an environment/install-evidence blocker, not a failing test.

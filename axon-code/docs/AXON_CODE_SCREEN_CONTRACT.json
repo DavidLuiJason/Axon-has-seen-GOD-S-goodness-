@@ -2319,6 +2319,249 @@
           "reason": "This capability is not implemented."
         }
       }
+    },
+    {
+      "id": "outsideGoal",
+      "command": "say what you want written",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "promptButton",
+      "command": "make a prompt to copy to an outside AI",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "outsidePrompt",
+      "command": "the prompt to copy",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "copyPromptButton",
+      "command": "copy the prompt",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "outsideAnswer",
+      "command": "paste the outside AI answer",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "answerButton",
+      "command": "test the pasted answer on a copy",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "replaceInput",
+      "command": "type the replacement text",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "replaceButton",
+      "command": "replace in all files after a restore point",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
+    },
+    {
+      "id": "formatButton",
+      "command": "format the open file",
+      "capabilityId": "javascript-browser-worker-workbench-run",
+      "states": {
+        "TESTED": {
+          "state": "enabled",
+          "reason": null
+        },
+        "BUILT": {
+          "state": "disabled",
+          "reason": "Source is present, but this capability does not yet have a real-provider test result."
+        },
+        "BLOCKED": {
+          "state": "disabled",
+          "reason": "The provider or required host capability is blocked; see the capability registry."
+        },
+        "NOT RUN": {
+          "state": "disabled",
+          "reason": "Host/device/browser validation has not been run; see the capability registry."
+        },
+        "NOT IMPLEMENTED": {
+          "state": "hidden",
+          "reason": "This capability is not implemented."
+        }
+      }
     }
   ],
   "commands": [

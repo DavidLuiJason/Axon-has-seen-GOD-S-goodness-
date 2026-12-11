@@ -22,7 +22,7 @@ async function loadPack() {
 }
 
 /** Returns {done, stop}. `done` always settles, also after stop(). */
-export function startPython(source, files, onState) {
+export function startPython(source, files, onState, stdin = []) {
   let stopped; let parent; let frame;
   const stopSignal = new Promise((resolve) => { stopped = () => resolve({status: 'stopped', stdout: '', stderr: '', message: 'Stopped by user.'}); });
   const close = () => { frame?.remove(); frame = null; };
@@ -40,7 +40,7 @@ export function startPython(source, files, onState) {
       parent = new PythonFrameParent({nonce, manifest, sha256, transport: {post: (message, transfer) => frame?.contentWindow.postMessage(message, '*', transfer ?? []), onMessage: (next) => { handler = next; }, terminate: close}});
       await parent.load(assets);
       onState('Running Python…');
-      return await parent.run(source, {files, timeoutMs: 10000});
+      return await parent.run(source, {files, stdin, timeoutMs: 10000});
     } finally { removeEventListener('message', listen); close(); }
   })();
   return {done: Promise.race([work, stopSignal]), stop: () => { stopped(); close(); }};

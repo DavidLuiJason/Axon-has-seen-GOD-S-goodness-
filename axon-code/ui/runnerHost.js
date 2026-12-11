@@ -21,3 +21,16 @@ export async function link(files, entries, mode) {
   const result = linkProject({files, entries, mode, compiler: await loadCompiler(), nonce});
   return {...result, nonce};
 }
+
+/** Formats JSON, JavaScript and TypeScript. Returns null for anything else. */
+export async function format(path, text) {
+  if (/\.json$/i.test(path)) return `${JSON.stringify(JSON.parse(text), null, 2)}\n`;
+  if (!/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)) return null;
+  const ts = await loadCompiler();
+  const host = {getScriptFileNames: () => ['f.ts'], getScriptVersion: () => '1', getScriptSnapshot: (name) => name === 'f.ts' ? ts.ScriptSnapshot.fromString(text) : undefined, getCurrentDirectory: () => '/', getCompilationSettings: () => ({allowJs: true}), getDefaultLibFileName: () => 'lib.d.ts', fileExists: (name) => name === 'f.ts', readFile: (name) => name === 'f.ts' ? text : undefined};
+  const service = ts.createLanguageService(host);
+  const edits = service.getFormattingEditsForDocument('f.ts', {indentSize: 2, tabSize: 2, convertTabsToSpaces: true, newLineCharacter: '\n', insertSpaceAfterCommaDelimiter: true, insertSpaceAfterSemicolonInForStatements: true, insertSpaceBeforeAndAfterBinaryOperators: true, insertSpaceAfterKeywordsInControlFlowStatements: true, insertSpaceAfterOpeningAndBeforeClosingNonemptyBraces: true, semicolons: 'ignore'});
+  let out = text;
+  for (const edit of [...edits].sort((a, b) => b.span.start - a.span.start)) out = out.slice(0, edit.span.start) + edit.newText + out.slice(edit.span.start + edit.span.length);
+  return out;
+}

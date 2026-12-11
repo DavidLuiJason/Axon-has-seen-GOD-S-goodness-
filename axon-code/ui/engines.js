@@ -39,6 +39,7 @@ export function mountCodeMirror({parent, initialText='', onChange=()=>{}}) {
     get value(){ return editorView.state.doc.toString(); },
     setValue(value){ editorView.dispatch({changes:{from:0,to:editorView.state.doc.length,insert:String(value)}}); },
     focus(){ editorView.focus(); },
+    replaceAll(text){ editorView.dispatch({changes:{from:0,to:editorView.state.doc.length,insert:text}}); },
     gotoLine(n){ const line=editorView.state.doc.line(Math.min(Math.max(1,n),editorView.state.doc.lines)); editorView.dispatch({selection:{anchor:line.from},scrollIntoView:true}); editorView.focus(); },
     selectAll(){ editorView.dispatch({selection:{anchor:0,head:editorView.state.doc.length}}); },
     clear(){ editorView.dispatch({changes:{from:0,to:editorView.state.doc.length,insert:''}}); },

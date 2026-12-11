@@ -547,7 +547,7 @@ async function runPythonFile() {
   const sources = await projectSources();
   const path = activePath;
   switchPanel('output'); updateOutput(`Run ${path}`);
-  const run = startPython(sources.get(path), [...sources].map(([name, content]) => ({path: name, content})), (state) => { $('runStatus').textContent = state; });
+  const run = startPython(sources.get(path), [...sources].map(([name, content]) => ({path: name, content})), (state) => { $('runStatus').textContent = state; }, $('stdinInput').value.split('\n').filter((line, i, all) => i < all.length - 1 || line !== ''));
   pythonRun = run; updateButtons(); $('stopButton').disabled = false;
   let result;
   try { result = await run.done; }
@@ -764,7 +764,7 @@ try {
   reviewTools = installReviewTools({
     db: () => db, project: () => activeProject, activePath: () => activePath, text: () => codeEditor.value,
     saveAll, listFiles, writeFile, toast, output: updateOutput, panel: switchPanel, sandbox: runInSandbox,
-    gotoLine: (line) => codeEditor.gotoLine(line),
+    gotoLine: (line) => codeEditor.gotoLine(line), setText: (text) => codeEditor.replaceAll(text),
     // Re-reads every open file after files were changed underneath the editor.
     async reload() {
       const wanted = activePath; buffers = new Map(); openTabs = []; activePath = null; setEditorValue(''); $('editor').disabled = true;
